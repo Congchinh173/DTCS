@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 5 / 8 — Kỹ Thuật PWM, Mạch Lái Cổng (Gate Driver) & Điều Khiển Động Cơ DC</title>
+<style>
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent-soft: #e0f2fe;
+  --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2;
+  --amber: #b45309; --amber-bg: #fef3c7; --purple: #6d28d9; --purple-bg: #ede9fe;
+  --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  --canvas-bg: #0b1220;
+}
+body.dark {
+  --bg: #0b1220; --surface: #1e293b; --surface2: #0f172a; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent-soft: #0c4a6e66;
+  --green: #4ade80; --green-bg: #14532d66; --red: #fca5a5; --red-bg: #7f1d1d66;
+  --amber: #fde68a; --amber-bg: #78350f66; --purple: #d8b4fe; --purple-bg: #3b076466;
+  --header-bg: linear-gradient(135deg, #020617 0%, #1e293b 100%);
+  --canvas-bg: #020617;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); line-height: 1.55; padding: 12px; transition: background .2s, color .2s; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.hero {
+  background: var(--header-bg); color: #f8fafc; border-radius: 14px; padding: 16px 20px;
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.hero-badge {
+  display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: .5px;
+  background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.hero h1 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 4px; }
+.hero p { font-size: 0.85rem; color: #cbd5e1; max-width: 720px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-btn {
+  background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+.nav-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;
+}
+.nav-tab {
+  flex: 1; min-width: 145px; padding: 9px 12px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 0.84rem;
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+body.dark .nav-tab.active { color: #0f172a; }
+
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 17px; margin-bottom: 12px;
+}
+.card h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card h3 { font-size: 0.92rem; color: var(--text); margin: 10px 0 6px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+ul.clean { padding-left: 18px; font-size: 0.88rem; }
+ul.clean li { margin-bottom: 5px; }
+
+.callout {
+  padding: 10px 13px; border-radius: 9px; font-size: 0.85rem; margin: 10px 0; border-left: 4px solid;
+}
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.callout.warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.callout.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+body.dark .callout.danger, body.dark .callout.warn, body.dark .callout.ok { color: var(--text); }
+
+.formula-box {
+  background: var(--surface2); border: 1px dashed var(--accent); border-radius: 9px;
+  padding: 10px 14px; font-family: 'Cambria Math', 'Segoe UI', monospace; font-size: 0.9rem;
+  margin: 8px 0; color: var(--text);
+}
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 8px 0; }
+table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.tbl th { background: var(--surface2); color: var(--accent); font-weight: 700; }
+
+.svg-wrap {
+  background: var(--canvas-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; text-align: center; margin: 8px 0; overflow-x: auto;
+}
+.svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+canvas.scope {
+  width: 100%; height: 245px; background: var(--canvas-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: block;
+}
+
+/* Interactive controls */
+.lab-grid { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+@media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.ctrl label strong { color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+select, input[type=number], input[type=text] {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 0.85rem;
+}
+.chk {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 0.83rem;
+}
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; text-align: center; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.metric { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.metric .k { font-size: 0.72rem; color: var(--muted); }
+.metric .v { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+/* Fault cards */
+.fault-item {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.fault-head {
+  background: var(--surface2); padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.fault-body { padding: 12px 14px; font-size: 0.86rem; display: none; border-top: 1px solid var(--border); }
+.fault-item.open .fault-body { display: block; }
+
+/* Quiz */
+.q-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.q-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; }
+.q-opt {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  cursor: pointer; font-size: 0.85rem; margin-bottom: 4px;
+}
+.q-opt:hover { background: var(--surface); }
+.q-exp { margin-top: 7px; padding: 7px 10px; border-radius: 7px; font-size: 0.81rem; display: none; }
+.q-exp.ok { display: block; background: var(--green-bg); color: var(--green); }
+.q-exp.err { display: block; background: var(--red-bg); color: var(--red); }
+body.dark .q-exp.ok, body.dark .q-exp.err { color: var(--text); }
+
+.check-list label {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.check-list label:hover { background: var(--surface2); }
+
+@media print {
+  .nav-tabs, .hero-actions { display: none !important; }
+  .pane { display: block !important; page-break-inside: avoid; }
+  body { background: #fff; color: #000; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="hero-badge">BÀI 5 / 8 • 8 GIỜ (2 LT - 6 TH) • MÔ ĐUN ĐIỆN TỬ CÔNG SUẤT</span>
+      <h1>Kỹ Thuật PWM, Mạch Lái Cổng (Gate Driver) & Điều Khiển Động Cơ DC</h1>
+      <p>So sánh hiệu suất Tuyến tính vs PWM, thiết kế mạch băm xung IC 555 + IRF540N, Thềm Miller, tầng lái Bootstrap và bảo vệ xung ngược bằng Diode Schottky.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Giao diện Tối</button>
+      <button class="icon-btn" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="openPane('p-theory', this)">📖 1. Kiến thức cốt lõi</button>
+    <button class="nav-tab" onclick="openPane('p-lab', this)">⚡ 2. Thực hành tương tác</button>
+    <button class="nav-tab" onclick="openPane('p-fault', this)">🔧 3. Pan bệnh &amp; An toàn</button>
+    <button class="nav-tab" onclick="openPane('p-quiz', this)">✅ 4. Tự kiểm tra (Quiz)</button>
+  </div>
+
+  <!-- TAB 1: THEORY -->
+  <div id="p-theory" class="pane active">
+    <div class="card">
+      <h2><span>🎯 Mục tiêu tự học &amp; Chuẩn đầu ra</span><span id="chkProgress" style="font-size:0.78rem;color:var(--muted);"></span></h2>
+      <div class="check-list"><label><input type="checkbox" class="self-chk"> <span>Giải thích được ưu thế hiệu suất vượt trội (>90%) của PWM so với điều khiển tuyến tính bằng BJT/biến trở.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Tính toán được tần số và hệ số công tác D (1%–99%) của mạch IC 555 tách nhánh nạp–xả bằng 2 diode 1N4148.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Phân tích được vai trò tầng lái cổng (Gate Driver), điện trở R_G, điện trở kéo xuống 10kΩ, Thềm Miller và mạch Bootstrap IR2110.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Lắp đặt đúng Diode xả dòng tự do (Schottky SR540) để triệt xung tự cảm ngược L·di/dt bảo vệ MOSFET.</span></label></div>
+    </div>
+    
+  <div class="card">
+    <h2>1. Nguyên lý PWM tách nhánh nạp–xả bằng IC LM555 &amp; IRF540N</h2>
+    <div class="grid-2">
+      <div>
+        <ul class="clean">
+          <li><strong>Tách nhánh nạp–xả (D1, D2 — 1N4148):</strong> Pha nạp (<code>t_on</code>) đi qua R1 + nửa trên RV1 + D1 vào tụ C3; pha xả (<code>t_off</code>) đi từ C3 qua D2 + R2 + nửa dưới RV1 về chân 7 (DISCH). Vì tổng trở không đổi nên <strong>tần số gần cố định</strong>, chỉ có độ rộng xung <code>D</code> biến thiên từ 1% đến 99%.</li>
+          <li><strong>Chọn tần số PWM:</strong> Nên chọn <strong>f_sw ≥ 16–20 kHz</strong> để vượt ngưỡng nghe của tai người (triệt tiêu tiếng rít chói tai ở động cơ DC).</li>
+          <li><strong>Tầng đệm Gate (R3 = 220Ω, R4 = 10kΩ):</strong> R3 hạn dòng đỉnh nạp tụ ký sinh <code>C_iss</code> và dập dao động ringing; R4 kéo cực Gate về mass chống động cơ tự quay khi mất tín hiệu điều khiển.</li>
+          <li><strong>Diode xả dòng tự do (D3 — SR540):</strong> Mắc song song ngược 2 đầu động cơ (<strong>Cathode vạch bạc nối +VCC</strong>, Anode nối Drain). Khi MOSFET khóa đột ngột, D3 tạo vòng xả năng lượng từ trường cuộn dây, chặn gai áp ngược >100V đánh thủng MOSFET.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="formula-box">
+          <strong>Công thức mạch PWM IC 555 tách nhánh:</strong><br>
+          • T ≈ 0.693 · (R₁ + R₂ + R_RV1) · C₃<br>
+          • f = 1 / T &nbsp;|&nbsp; D = t_on / T × 100%<br>
+          • Áp trung bình động cơ: <strong>U_tb = D · V_CC</strong><br><br>
+          <strong>Tổn hao công suất trên MOSFET:</strong><br>
+          • P_cond = I²_D(rms) · R_DS(on, hot)<br>
+          • P_sw ≈ ½ · V_DC · I_L · (t_r + t_f) · f_sw
+        </div>
+        <div class="callout info">
+          <strong>Mạch lái cổng nâng cao (Gate Driver):</strong> Khi điều khiển cầu H đảo chiều hoặc tần số cao, dùng IC lái chuyên dụng như <strong>IR2110</strong> (Bootstrap — lưu ý <em>không chạy được Duty 100% liên tục</em> vì tụ Bootstrap cần thời gian nạp bù qua van dưới) hoặc Opto Driver <strong>TLP250</strong> cách ly quang hoàn toàn.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. So sánh Điều khiển trực tiếp (Tuyến tính) vs Băm xung PWM</h2>
+    <table class="tbl">
+      <thead><tr><th>Tiêu chí</th><th>7.1 Điều khiển Trực tiếp (Tuyến tính BJT)</th><th>7.2 Điều khiển Băm xung PWM (MOSFET)</th></tr></thead>
+      <tbody>
+        <tr><td>Chế độ làm việc của van</td><td>Vùng khuếch đại tuyến tính (V_CE và I_C cùng lớn)</td><td>Chỉ làm việc ở 2 trạng thái: Mở bão hòa hoặc Khóa hẳn</td></tr>
+        <tr><td>Tổn hao nhiệt tại 50% tốc độ</td><td><strong>Cực đại!</strong> Van xả một nửa công suất thành nhiệt</td><td><strong>Rất nhỏ</strong> (vài trăm mW), hiệu suất đạt 92%–98%</td></tr>
+        <tr><td>Mô-men ở tốc độ chậm</td><td>Yếu, động cơ khó khởi động</td><td>Khỏe hơn nhờ các xung đỉnh áp 12V liên tục</td></tr>
+        <tr><td>Yêu cầu bảo vệ đặc biệt</td><td>Đế nhôm tản nhiệt rất lớn</td><td>Bắt buộc có <strong>Diode Schottky xả dòng D3</strong> &amp; R_G chuẩn</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  </div>
+
+  <!-- TAB 2: INTERACTIVE LAB -->
+  <div id="p-lab" class="pane">
+    
+  <div class="card">
+    <h2>⚡ Mô Phỏng PWM IC 555 + IRF540N: Thềm Miller, Bẫy 4.5V &amp; Tháo Diode D3</h2>
+    <div class="lab-grid">
+      <div>
+        <div class="ctrl"><label>Độ rộng xung Duty Cycle (D) <strong id="b5LblD">50%</strong></label><input type="range" id="b5D" min="10" max="90" value="50" oninput="b5Update()"></div>
+        <div class="ctrl"><label>Tụ định thời C₃ (với RV1 = 100kΩ)</label>
+          <select id="b5C3" onchange="b5Update()">
+            <option value="0.00068">680 pF → f ≈ 20.8 kHz (Êm tai, chuẩn công nghiệp)</option>
+            <option value="0.01">10 nF → f ≈ 1.41 kHz (Dễ đo sóng, có tiếng rít)</option>
+            <option value="1">1 µF → f ≈ 14.1 Hz (Quá thấp, động cơ rung giật!)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>Điện áp kích cổng V_GS</label>
+          <select id="b5Vgs" onchange="b5Update()">
+            <option value="12">12V (Chuẩn — IRF540N mở bão hòa sâu)</option>
+            <option value="4.5">4.5V (Bẫy kích trực tiếp Arduino → Nóng cháy!)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>Điện trở cực cổng R_G</label>
+          <select id="b5Rg" onchange="b5Update()">
+            <option value="220">220 Ω (Chuẩn bảo vệ IC 555)</option>
+            <option value="10000">10 kΩ (Quá lớn → Kéo dài Thềm Miller!)</option>
+          </select>
+        </div>
+        <div class="chk"><span>Diode xả dòng tự do D3 (SR540)</span><input type="checkbox" id="b5D3" checked onchange="b5Update()"></div>
+        <div id="b5Alert" class="callout ok"></div>
+      </div>
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Tần số PWM</div><div class="v" id="b5mF" style="color:var(--accent)">20.8 kHz</div></div>
+          <div class="metric"><div class="k">Áp TB động cơ</div><div class="v" id="b5mUm" style="color:var(--green)">6.0 V</div></div>
+          <div class="metric"><div class="k">Tổn hao MOSFET</div><div class="v" id="b5mPl">0.45 W</div></div>
+          <div class="metric"><div class="k">Gai áp đỉnh V_DS</div><div class="v" id="b5mVds">12.4 V</div></div>
+        </div>
+        <canvas id="b5Cv" class="scope" width="720" height="245"></canvas>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+          <b style="color:#22c55e">━</b> Kênh 1: Áp cổng V_GS (Thềm Miller) &nbsp;|&nbsp; <b style="color:#ef4444">━</b> Kênh 2: Áp Drain V_DS (Gai áp cảm ứng khi tháo D3) &nbsp;|&nbsp; <b style="color:#06b6d4">---</b> Dòng xả tự do i_D3
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 3: FAULTS & SAFETY -->
+  <div id="p-fault" class="pane">
+    <div class="card">
+      <h2>🛡️ Quy tắc an toàn bắt buộc tại xưởng</h2>
+      
+  <div class="callout danger"><strong>1. Cực tính Diode xả dòng tự do D3:</strong> Vạch bạc (Cathode) bắt buộc nối về cực Dương (+VCC), Anode nối chân Drain MOSFET. Cắm ngược D3 sẽ gây ngắn mạch nguồn ngay khi MOSFET mở!</div>
+  <div class="callout warn"><strong>2. Dùng nguồn hạn dòng khi thử mạch mới:</strong> Chỉnh dòng giới hạn (Current Limit) của bộ nguồn DC ở mức 1.5–2× dòng không tải động cơ để tránh cháy đứt mạch đồng nếu đấu nhầm chân.</div>
+  
+    </div>
+    <div class="card">
+      <h2>🔧 Xử lý Pan bệnh thực tế (Bấm từng tình huống để xem phân tích)</h2>
+      <div class="fault-item open">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 1: Cháy MOSFET sau vài chục lần đóng cắt van điện từ 24VDC hoặc động cơ DC</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Động cơ/van chạy được vài chu kỳ rồi bị dính luôn ở trạng thái ON (MOSFET chết chập D–S).</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Quên lắp Diode xả dòng tự do D3 hoặc lắp nhầm diode chậm 1N4007 cho mạch băm xung 20kHz.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Kiểm tra sơ đồ đấu dây sát hai đầu tải; soi sóng V_DS trên Oscilloscope xem gai áp ở sườn khóa.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Lắp Diode Schottky (SR540, 1N5822) song song ngược ngay sát 2 đầu cuộn dây tải.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 2: Động cơ tự giật quay 1–2 giây mỗi khi mới bật nguồn tủ điện</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Chưa bấm lệnh chạy trên PLC/Vi điều khiển nhưng động cơ đã tự chạy rồi mới dừng.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Thiếu điện trở kéo xuống R4 (10kΩ) nối giữa chân Gate và Mass nên trong lúc MCU khởi động, chân Gate bị thả nổi hút nhiễu tự mở MOSFET.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đo trở kháng giữa chân G và S khi chưa cấp nguồn (nếu vô cùng lớn là thiếu R_GS).</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Hàn bổ sung điện trở 10kΩ trực tiếp sát chân G–S của MOSFET.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 3: Mạch cầu H dùng IC IR2110 chạy ổn ở Duty 80% nhưng vừa kéo lên 100% thì động cơ dừng</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Van nhánh trên (High-side) bị tắt ngấm sau vài mili-giây khi đặt Duty Cycle = 100%.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Tụ Bootstrap C_boot bị cạn điện áp do van nhánh dưới không đóng lại để nạp bù điện tích cho tụ.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đo áp giữa chân VB và VS của IR2110 thấy tụt dưới ngưỡng UVLO (~8.5V).</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Giới hạn Duty Cycle tối đa trong phần mềm ở mức 95%–98%, hoặc dùng nguồn DC-DC cách ly độc lập cho van trên.</p>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SELF-CHECK QUIZ -->
+  <div id="p-quiz" class="pane">
+    <div class="card">
+      <h2>✅ Phiếu Tự Kiểm Tra Kiến Thức (BÀI 5 / 8)</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label style="font-size:0.8rem;color:var(--muted);">Họ và tên sinh viên</label><input type="text" id="svName" placeholder="VD: Nguyễn Văn A"></div>
+        <div><label style="font-size:0.8rem;color:var(--muted);">Lớp / MSSV</label><input type="text" id="svClass" placeholder="VD: C26CD1 - 260123"></div>
+      </div>
+      <div id="quizWrap"></div>
+      <button class="btn btn-primary" style="width:100%;padding:11px;font-size:0.92rem;" onclick="_gradeQuiz()">Chấm Điểm &amp; Tạo Mã Nộp Bài</button>
+      <div id="quizResult" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function safeStoreGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeStoreSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  safeStoreSet('pe_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Giao diện Sáng' : '🌙 Giao diện Tối';
+  if (typeof onThemeChange === 'function') onThemeChange();
+}
+if (safeStoreGet('pe_theme') === 'dark') {
+  document.body.classList.add('dark');
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('themeBtn');
+    if (b) b.textContent = '☀️ Giao diện Sáng';
+  });
+}
+
+function openPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (typeof onPaneOpen === 'function') onPaneOpen(id);
+}
+
+function toggleFault(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function initChecklist(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  const saved = JSON.parse(safeStoreGet('chk_' + lessonId) || '{}');
+  boxes.forEach((b, i) => {
+    b.checked = !!saved[i];
+    b.onchange = () => {
+      saved[i] = b.checked;
+      safeStoreSet('chk_' + lessonId, JSON.stringify(saved));
+      updateChkProgress(lessonId);
+    };
+  });
+  updateChkProgress(lessonId);
+}
+function updateChkProgress(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const el = document.getElementById('chkProgress');
+  if (el) el.textContent = `Tiến độ tự học: ${n}/${boxes.length} mục tiêu`;
+}
+
+function renderQuiz(lessonId, quizData) {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = quizData.map((q, idx) => `
+    <div class="q-item" id="qbox_${idx}">
+      <div class="q-title">Câu ${idx+1}: ${q.q}</div>
+      ${q.opts.map((o, oi) => `
+        <label class="q-opt">
+          <input type="radio" name="q_${idx}" value="${oi}">
+          <span>${String.fromCharCode(65+oi)}. ${o}</span>
+        </label>
+      `).join('')}
+      <div class="q-exp" id="qexp_${idx}"></div>
+    </div>
+  `).join('');
+
+  window._gradeQuiz = function() {
+    let score = 0;
+    quizData.forEach((q, idx) => {
+      const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const exp = document.getElementById(`qexp_${idx}`);
+      if (sel && parseInt(sel.value) === q.ans) {
+        score++;
+        exp.className = 'q-exp ok';
+        exp.innerHTML = `<strong>✅ Chính xác!</strong> ${q.exp}`;
+      } else {
+        exp.className = 'q-exp err';
+        exp.innerHTML = `<strong>❌ Chưa đúng.</strong> Đáp án đúng là <strong>${String.fromCharCode(65+q.ans)}</strong>. ${q.exp}`;
+      }
+    });
+    const pt = ((score / quizData.length) * 10).toFixed(1);
+    const name = (document.getElementById('svName').value || 'ChuaNhapTen').trim();
+    const cls = (document.getElementById('svClass').value || 'ChuaNhapLop').trim();
+    const code = `${lessonId}-${score}${quizData.length}-${Math.abs((name+cls+score).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7))%900+100}`;
+    const summary = `${lessonId} | ${cls} | ${name} | Diem: ${pt}/10 (${score}/${quizData.length}) | Ma: ${code}`;
+    document.getElementById('quizResult').innerHTML = `
+      <div class="callout ${score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'danger'}">
+        <strong>Kết quả tự kiểm tra: ${score}/${quizData.length} câu đúng — Quy đổi: ${pt}/10 điểm.</strong><br>
+        Chuỗi xác nhận nộp Google Form: <code id="copyCode" style="font-weight:800;">${summary}</code>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="copySummary()">📋 Sao chép mã nộp Google Form</button>
+        </div>
+      </div>
+    `;
+  };
+  window.copySummary = function() {
+    const txt = document.getElementById('copyCode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert('Đã sao chép chuỗi xác nhận!\nHãy dán vào biểu mẫu Google Form bên dưới.'));
+    else prompt('Sao chép chuỗi xác nhận bên dưới:', txt);
+  };
+}
+
+const LESSON_ID = "BAI5";
+const QUIZ_DATA = [{"q": "Trong mạch PWM tách nhánh bằng IC 555 (RV1 = 100kΩ, R1 = R2 = 1kΩ), nếu thay tụ C3 từ 1µF xuống 680pF thì tần số PWM thay đổi thế nào?", "opts": ["Giảm xuống còn 1Hz", "Tăng từ ~14.1Hz lên ~20.8kHz giúp động cơ chạy êm không tiếng rít", "Không đổi tần số", "Chỉ thay đổi Duty Cycle"], "ans": 1, "exp": "T = 0.693·(R1+R2+RV1)·C3, giảm C3 xuống 680pF đẩy tần số vượt ngưỡng nghe 16–20kHz."}, {"q": "Điện trở kéo xuống R4 = 10kΩ mắc giữa cực Gate và Source (Mass) của MOSFET có tác dụng gì?", "opts": ["Tăng tốc độ động cơ", "Giữ MOSFET khóa chắc chắn khi hở tín hiệu điều khiển hoặc lúc vi điều khiển đang khởi động", "Hạn dòng cho động cơ", "Thay thế Diode xả dòng"], "ans": 1, "exp": "R4 xả sạch điện tích ký sinh trên tụ C_gs, chống mở nhầm ngoài kiểm soát."}, {"q": "Cách mắc đúng Diode xả dòng tự do (SR540) bảo vệ MOSFET đóng cắt phía âm (Low-side) là gì?", "opts": ["Mắc nối tiếp với động cơ", "Song song ngược hai đầu động cơ: Cathode (vạch bạc) nối +VCC, Anode nối cực Drain", "Song song thuận hai đầu động cơ: Anode nối +VCC, Cathode nối Drain", "Mắc từ chân Gate xuống Mass"], "ans": 1, "exp": "Mắc ngược để bình thường không dẫn; khi MOSFET khóa sẽ dẫn xả năng lượng từ trường cuộn dây."}, {"q": "Tại sao giai đoạn \"Thềm Miller\" trên dạng sóng V_GS lại quyết định phần lớn nhiệt lượng sinh ra trên MOSFET ở tần số cao?", "opts": ["Vì lúc đó dòng tải bằng 0", "Vì cả V_DS và I_D đồng thời lớn trong lúc Driver đang nạp tụ ký sinh C_gd", "Vì nguồn cấp bị sụt áp", "Vì Diode nội bị đứt"], "ans": 1, "exp": "Chọn R_G hợp lý và MOSFET có Q_gd nhỏ giúp rút ngắn Thềm Miller để van chạy mát."}, {"q": "Giới hạn đặc thù của mạch lái nửa cầu Bootstrap (như IR2110) mà kỹ sư phải lưu ý là gì?", "opts": ["Không chạy được ở điện áp 24V", "Không thể chạy Duty Cycle 100% liên tục cho van nhánh trên", "Chỉ điều khiển được tải thuần trở", "Không dùng được cho MOSFET kênh N"], "ans": 1, "exp": "Van nhánh dưới cần mở định kỳ để nạp bù điện tích cho tụ Bootstrap."}];
+initChecklist(LESSON_ID);
+renderQuiz(LESSON_ID, QUIZ_DATA);
+
+  function b5Update() {
+    const D = +document.getElementById('b5D').value / 100;
+    const C3uf = +document.getElementById('b5C3').value;
+    const Vgs = +document.getElementById('b5Vgs').value;
+    const Rg = +document.getElementById('b5Rg').value;
+    const hasD3 = document.getElementById('b5D3').checked;
+    document.getElementById('b5LblD').textContent = Math.round(D*100) + '%';
+
+    const T = 0.693 * 102000 * (C3uf * 1e-6);
+    const fHz = 1 / T;
+    const Um = 12 * D, Im = 4.0 * (0.35 + 0.65 * D);
+    const rds = Vgs < 9 ? 0.85 : 0.055;
+    const tSw = Rg >= 10000 ? 6.5e-6 : 0.35e-6;
+    const pCond = Im * Im * D * rds;
+    const pSw = 0.5 * 12 * Im * tSw * fHz;
+    const pTot = pCond + pSw;
+    const vdsPeak = hasD3 ? 12.4 : 148;
+
+    document.getElementById('b5mF').textContent = fHz >= 1000 ? (fHz/1000).toFixed(2) + ' kHz' : fHz.toFixed(1) + ' Hz';
+    document.getElementById('b5mUm').textContent = (hasD3 ? Um : 0).toFixed(1) + ' V';
+    document.getElementById('b5mPl').textContent = pTot.toFixed(2) + ' W';
+    document.getElementById('b5mVds').textContent = vdsPeak.toFixed(1) + ' V';
+    document.getElementById('b5mVds').style.color = vdsPeak > 100 ? 'var(--red)' : 'var(--green)';
+
+    let msgs = [], cls = 'ok';
+    if (!hasD3) { cls = 'danger'; msgs.push('💥 THÁO DIODE D3 (SR540): Gai áp L·di/dt vọt lên 148V > 100V → ĐÁNH THỦNG CHẬP IRF540N!'); }
+    if (Vgs < 9) { if(cls!=='danger') cls='warn'; msgs.push(`🔥 BẪY 4.5V: IRF540N mở lửng lơ làm tổn hao dẫn vọt lên ${pCond.toFixed(1)}W!`); }
+    if (Rg >= 10000) { if(cls!=='danger') cls='warn'; msgs.push(`⚠️ R_G = 10kΩ làm Thềm Miller kéo dài, tổn hao chuyển mạch tăng lên ${pSw.toFixed(2)}W!`); }
+    if (fHz < 100) { if(cls==='ok') cls='warn'; msgs.push('⚠️ Tần số 14.1Hz quá thấp: Động cơ rung giật, cần giảm C3 xuống 10nF hoặc 680pF.'); }
+    else if (fHz < 16000 && cls==='ok') { cls='info'; msgs.push('🔊 Tần số 1.41kHz dễ quan sát trên máy hiện sóng nhưng động cơ sẽ phát tiếng rít.'); }
+    if (msgs.length === 0) msgs.push('✅ Cấu hình chuẩn: f = 20.8kHz êm tai, mở bão hòa sâu, D3 kẹp sạch gai áp ngược!');
+    const box = document.getElementById('b5Alert');
+    box.className = 'callout ' + cls;
+    box.innerHTML = msgs.join('<br>');
+
+    const cv = document.getElementById('b5Cv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for(let i=0;i<=9;i++){ctx.beginPath();ctx.moveTo(i*W/9,0);ctx.lineTo(i*W/9,H);ctx.stroke();}
+    const c1 = H*0.44, c2 = H*0.90, Tpx = W/3, rise = Rg>=10000 ? 0.14 : 0.025;
+    // Vgs
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.4; ctx.beginPath();
+    for(let c=0;c<3;c++){
+      const x0=c*Tpx, xOn=x0+D*Tpx, tr=Math.min(rise*Tpx, D*Tpx*0.45);
+      const vh=(Vgs/14)*75, vm=(4.8/14)*75;
+      if(c===0)ctx.moveTo(x0,c1);
+      ctx.lineTo(x0+tr*0.25, c1-Math.min(vh,vm));
+      ctx.lineTo(x0+tr*0.8, c1-Math.min(vh,vm));
+      ctx.lineTo(x0+tr, c1-vh); ctx.lineTo(xOn, c1-vh);
+      ctx.lineTo(xOn+tr*0.3, c1-Math.min(vh,vm));
+      ctx.lineTo(xOn+tr*0.8, c1-Math.min(vh,vm));
+      ctx.lineTo(Math.min(xOn+tr,(c+1)*Tpx), c1); ctx.lineTo((c+1)*Tpx, c1);
+    }
+    ctx.stroke();
+    // Vds
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4; ctx.beginPath();
+    for(let c=0;c<3;c++){
+      const x0=c*Tpx, xOn=x0+D*Tpx, von=Vgs<9?15:2, voff=35;
+      if(c===0)ctx.moveTo(x0,c2-voff);
+      ctx.lineTo(x0+3, c2-von); ctx.lineTo(xOn, c2-von);
+      if(!hasD3){ ctx.lineTo(xOn+4, c2-104); ctx.lineTo(xOn+14, c2-voff); }
+      else { ctx.lineTo(xOn+4, c2-voff-3); ctx.lineTo(xOn+9, c2-voff); }
+      ctx.lineTo((c+1)*Tpx, c2-voff);
+    }
+    ctx.stroke();
+    if(hasD3){
+      ctx.strokeStyle='#06b6d4'; ctx.lineWidth=1.7; ctx.setLineDash([4,3]); ctx.beginPath();
+      for(let c=0;c<3;c++){
+        const x0=c*Tpx, xOn=x0+D*Tpx;
+        if(c===0)ctx.moveTo(x0,c2);
+        ctx.lineTo(xOn,c2); ctx.lineTo(xOn+2,c2-22); ctx.lineTo((c+1)*Tpx-2,c2-14); ctx.lineTo((c+1)*Tpx,c2);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  function onPaneOpen(id){ if(id==='p-lab') b5Update(); }
+  b5Update();
+  
+</script>
+</body>
+</html>

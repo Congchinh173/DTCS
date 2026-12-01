@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 1 / 8 — An Toàn Điện Công Suất, Nhận Diện & Đo Kiểm Linh Kiện Bán Dẫn</title>
+<style>
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent-soft: #e0f2fe;
+  --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2;
+  --amber: #b45309; --amber-bg: #fef3c7; --purple: #6d28d9; --purple-bg: #ede9fe;
+  --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  --canvas-bg: #0b1220;
+}
+body.dark {
+  --bg: #0b1220; --surface: #1e293b; --surface2: #0f172a; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent-soft: #0c4a6e66;
+  --green: #4ade80; --green-bg: #14532d66; --red: #fca5a5; --red-bg: #7f1d1d66;
+  --amber: #fde68a; --amber-bg: #78350f66; --purple: #d8b4fe; --purple-bg: #3b076466;
+  --header-bg: linear-gradient(135deg, #020617 0%, #1e293b 100%);
+  --canvas-bg: #020617;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); line-height: 1.55; padding: 12px; transition: background .2s, color .2s; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.hero {
+  background: var(--header-bg); color: #f8fafc; border-radius: 14px; padding: 16px 20px;
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.hero-badge {
+  display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: .5px;
+  background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.hero h1 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 4px; }
+.hero p { font-size: 0.85rem; color: #cbd5e1; max-width: 720px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-btn {
+  background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+.nav-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;
+}
+.nav-tab {
+  flex: 1; min-width: 145px; padding: 9px 12px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 0.84rem;
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+body.dark .nav-tab.active { color: #0f172a; }
+
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 17px; margin-bottom: 12px;
+}
+.card h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card h3 { font-size: 0.92rem; color: var(--text); margin: 10px 0 6px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+ul.clean { padding-left: 18px; font-size: 0.88rem; }
+ul.clean li { margin-bottom: 5px; }
+
+.callout {
+  padding: 10px 13px; border-radius: 9px; font-size: 0.85rem; margin: 10px 0; border-left: 4px solid;
+}
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.callout.warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.callout.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+body.dark .callout.danger, body.dark .callout.warn, body.dark .callout.ok { color: var(--text); }
+
+.formula-box {
+  background: var(--surface2); border: 1px dashed var(--accent); border-radius: 9px;
+  padding: 10px 14px; font-family: 'Cambria Math', 'Segoe UI', monospace; font-size: 0.9rem;
+  margin: 8px 0; color: var(--text);
+}
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 8px 0; }
+table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.tbl th { background: var(--surface2); color: var(--accent); font-weight: 700; }
+
+.svg-wrap {
+  background: var(--canvas-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; text-align: center; margin: 8px 0; overflow-x: auto;
+}
+.svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+canvas.scope {
+  width: 100%; height: 245px; background: var(--canvas-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: block;
+}
+
+/* Interactive controls */
+.lab-grid { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+@media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.ctrl label strong { color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+select, input[type=number], input[type=text] {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 0.85rem;
+}
+.chk {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 0.83rem;
+}
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; text-align: center; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.metric { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.metric .k { font-size: 0.72rem; color: var(--muted); }
+.metric .v { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+/* Fault cards */
+.fault-item {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.fault-head {
+  background: var(--surface2); padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.fault-body { padding: 12px 14px; font-size: 0.86rem; display: none; border-top: 1px solid var(--border); }
+.fault-item.open .fault-body { display: block; }
+
+/* Quiz */
+.q-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.q-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; }
+.q-opt {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  cursor: pointer; font-size: 0.85rem; margin-bottom: 4px;
+}
+.q-opt:hover { background: var(--surface); }
+.q-exp { margin-top: 7px; padding: 7px 10px; border-radius: 7px; font-size: 0.81rem; display: none; }
+.q-exp.ok { display: block; background: var(--green-bg); color: var(--green); }
+.q-exp.err { display: block; background: var(--red-bg); color: var(--red); }
+body.dark .q-exp.ok, body.dark .q-exp.err { color: var(--text); }
+
+.check-list label {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.check-list label:hover { background: var(--surface2); }
+
+@media print {
+  .nav-tabs, .hero-actions { display: none !important; }
+  .pane { display: block !important; page-break-inside: avoid; }
+  body { background: #fff; color: #000; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="hero-badge">BÀI 1 / 8 • 6 GIỜ (2 LT - 4 TH) • MÔ ĐUN ĐIỆN TỬ CÔNG SUẤT</span>
+      <h1>An Toàn Điện Công Suất, Nhận Diện & Đo Kiểm Linh Kiện Bán Dẫn</h1>
+      <p>Nền tảng phân tách điều khiển – động lực, đọc nhanh 5 thông số vàng trên Datasheet và kỹ năng đo sống/chết bằng VOM kim & DMM số.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Giao diện Tối</button>
+      <button class="icon-btn" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="openPane('p-theory', this)">📖 1. Kiến thức cốt lõi</button>
+    <button class="nav-tab" onclick="openPane('p-lab', this)">⚡ 2. Thực hành tương tác</button>
+    <button class="nav-tab" onclick="openPane('p-fault', this)">🔧 3. Pan bệnh &amp; An toàn</button>
+    <button class="nav-tab" onclick="openPane('p-quiz', this)">✅ 4. Tự kiểm tra (Quiz)</button>
+  </div>
+
+  <!-- TAB 1: THEORY -->
+  <div id="p-theory" class="pane active">
+    <div class="card">
+      <h2><span>🎯 Mục tiêu tự học &amp; Chuẩn đầu ra</span><span id="chkProgress" style="font-size:0.78rem;color:var(--muted);"></span></h2>
+      <div class="check-list"><label><input type="checkbox" class="self-chk"> <span>Phân biệt đúng chức năng và ứng dụng của Diode (50Hz, Fast Recovery, Schottky), MOSFET, IGBT, TRIAC và SSR.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Đọc nhanh 5 thông số cốt lõi trên Datasheet (V_max, I_max tại 100°C, R_DS(on)/V_CE(sat), V_GS/V_GE, Pinout).</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Thực hiện đúng quy trình đo sống/chết Diode, MOSFET, IGBT, TRIAC bằng DMM số và hiểu nguyên tắc cực tính ngược của VOM kim.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Tuân thủ quy tắc chống tĩnh điện (ESD) và cách điện lưng vỏ kim loại TO-220/TO-247 khi bắt lên tản nhiệt.</span></label></div>
+    </div>
+    
+  <div class="card">
+    <h2>1. Phân loại linh kiện bán dẫn công suất theo ứng dụng thực tế</h2>
+    <div style="overflow-x:auto;">
+      <table class="tbl">
+        <thead><tr><th>Nhóm linh kiện</th><th>Mã thực tế hay gặp</th><th>Đặc trưng &amp; Thứ tự chân (mặt chữ)</th><th>Ứng dụng chủ lực</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Diode thường / Cầu</strong></td><td>1N5408, KBPC, GBJ</td><td>2 chân A–K (vạch bạc = K), chuyển mạch chậm (50Hz)</td><td>Chỉnh lưu điện lưới 220V/380V</td></tr>
+          <tr><td><strong>Diode Fast / Schottky</strong></td><td>UF4007, SR540, MBR20100</td><td>Phục hồi siêu nhanh; Schottky có sụt áp thấp 0.15–0.35V</td><td>Xả dòng tự do PWM, thứ cấp nguồn xung</td></tr>
+          <tr><td><strong>Power MOSFET (N)</strong></td><td>IRF540N, IRF3205, IRLZ44N, 20N60</td><td><strong>1:G – 2:D – 3:S</strong> (Lưng = D). Có sẵn Diode nội S→D. Kích 10–12V (Loại có chữ L mở ở 5V)</td><td>PWM động cơ DC, nguồn xung SMPS, Inverter 12–48V</td></tr>
+          <tr><td><strong>IGBT &amp; Module IPM</strong></td><td>40N60, FGA25N120, FP25R12</td><td><strong>1:G – 2:C – 3:E</strong> (Lưng = C). Kích +15V / khóa -5V..-8V. Cần tra xem có Diode nội (FWD) không</td><td>Biến tần 3 pha, máy hàn, bếp từ, Servo, UPS</td></tr>
+          <tr><td><strong>TRIAC &amp; SSR</strong></td><td>BTA16-600B, DB3, SSR-40DA</td><td><strong>1:T1 – 2:T2 – 3:G</strong>. Dẫn 2 chiều AC; SSR đóng gói kín Opto + TRIAC</td><td>Dimmer quạt AC, điều khiển thanh nhiệt lò sấy</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="svg-wrap">
+      <svg viewBox="0 0 720 170" width="700">
+        <text x="360" y="20" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">SƠ ĐỒ CHÂN CHUẨN KHI NHÌN MẶT CHỮ LINH KIỆN CÔNG SUẤT</text>
+        <!-- MOSFET -->
+        <rect x="35" y="38" width="90" height="24" rx="4" fill="#94a3b8"/>
+        <circle cx="80" cy="50" r="7" fill="#0b1220"/>
+        <rect x="30" y="60" width="100" height="54" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <text x="80" y="83" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">IRF540N</text>
+        <text x="80" y="100" fill="#7dd3fc" font-size="9.5" text-anchor="middle">Lưng = D</text>
+        <line x1="50" y1="114" x2="50" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="50" y="158" fill="#86efac" font-size="11" font-weight="700" text-anchor="middle">1: G</text>
+        <line x1="80" y1="114" x2="80" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="80" y="158" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">2: D</text>
+        <line x1="110" y1="114" x2="110" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="110" y="158" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">3: S</text>
+        <!-- IGBT -->
+        <rect x="215" y="38" width="90" height="24" rx="4" fill="#94a3b8"/>
+        <circle cx="260" cy="50" r="7" fill="#0b1220"/>
+        <rect x="210" y="60" width="100" height="54" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+        <text x="260" y="83" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">FGA25N120</text>
+        <text x="260" y="100" fill="#fde68a" font-size="9.5" text-anchor="middle">Lưng = C</text>
+        <line x1="230" y1="114" x2="230" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="230" y="158" fill="#86efac" font-size="11" font-weight="700" text-anchor="middle">1: G</text>
+        <line x1="260" y1="114" x2="260" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="260" y="158" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">2: C</text>
+        <line x1="290" y1="114" x2="290" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="290" y="158" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">3: E</text>
+        <!-- TRIAC -->
+        <rect x="395" y="38" width="90" height="24" rx="4" fill="#475569"/>
+        <circle cx="440" cy="50" r="7" fill="#0b1220"/>
+        <rect x="390" y="60" width="100" height="54" rx="4" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+        <text x="440" y="83" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">BTA16-600B</text>
+        <text x="440" y="100" fill="#d8b4fe" font-size="9.5" text-anchor="middle">Lưng cách điện</text>
+        <line x1="410" y1="114" x2="410" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="410" y="158" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">1: T1</text>
+        <line x1="440" y1="114" x2="440" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="440" y="158" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">2: T2</text>
+        <line x1="470" y1="114" x2="470" y2="142" stroke="#cbd5e1" stroke-width="4"/><text x="470" y="158" fill="#86efac" font-size="11" font-weight="700" text-anchor="middle">3: G</text>
+        <!-- DIODE -->
+        <line x1="540" y1="88" x2="570" y2="88" stroke="#cbd5e1" stroke-width="5"/>
+        <rect x="570" y="66" width="84" height="44" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+        <rect x="634" y="67" width="10" height="42" fill="#f8fafc"/>
+        <line x1="654" y1="88" x2="684" y2="88" stroke="#cbd5e1" stroke-width="5"/>
+        <text x="602" y="92" fill="#f8fafc" font-size="10.5" font-weight="700" text-anchor="middle">SR540</text>
+        <text x="545" y="132" fill="#86efac" font-size="11" font-weight="700" text-anchor="middle">A (+)</text>
+        <text x="678" y="132" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">K (Vạch bạc)</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>2. Đọc nhanh 5 thông số vàng Datasheet</h2>
+      <div class="formula-box">
+        • Chọn áp chịu đựng: <strong>V_max ≥ (1.5 ÷ 2) × V_nguồn_max</strong><br>
+        • Chọn dòng liên tục: <strong>I_(tại 100°C) ≥ (2 ÷ 3) × I_tải</strong><br>
+        • R_DS(on) ở 125°C tăng gấp <strong>1.5 ÷ 2 lần</strong> so với 25°C!
+      </div>
+      <ul class="clean">
+        <li><strong>Không bao giờ tin dòng I_D / I_C in to trang bìa</strong> (đo ở điều kiện lý tưởng T_C = 25°C).</li>
+        <li><strong>Áp kích chuẩn:</strong> MOSFET thường cần 10–12V (cấp 5V vào IRF540N sẽ nóng cháy!); IGBT cần +15V; SiC MOSFET cần 18–20V.</li>
+        <li><strong>Giới hạn đánh thủng cổng:</strong> Tuyệt đối không vượt ±20V.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>3. Phân biệt cực tính VOM Kim vs DMM Số</h2>
+      <div class="callout warn">
+        <strong>Điểm hay nhầm nhất ở xưởng:</strong><br>
+        • Trên <strong>DMM số (thang Diode ▶|)</strong>: Que <strong>Đỏ = (+)</strong>, Que <strong>Đen = (-)</strong>.<br>
+        • Trên <strong>VOM kim (thang ×1, ×10, ×1k, ×10k)</strong>: Que <strong>Đen = (+) pin nội</strong>, Que <strong>Đỏ = (-)</strong>! Phải chập 2 que xoay nút <strong>0Ω ADJ</strong> mỗi khi đổi thang.
+      </div>
+      <ul class="clean">
+        <li><strong>Quy trình 4 bước đo MOSFET (DMM thang Diode):</strong> (1) Chập xả G-D-S → (2) Đo Đỏ S, Đen D thấy Diode nội ~0.5V; Đỏ D, Đen S = OL → (3) Giữ Đen ở S, chấm Đỏ vào G rồi về D sẽ thông ~0.02V → (4) Chập G-S đo lại D-S phải về OL.</li>
+      </ul>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 2: INTERACTIVE LAB -->
+  <div id="p-lab" class="pane">
+    
+  <div class="card">
+    <h2>⚡ Công Cụ Kiểm Tra Chọn Van Theo Datasheet &amp; Hướng Dẫn Đo Nguội DMM</h2>
+    <div class="lab-grid">
+      <div>
+        <div class="ctrl"><label>Chọn mã linh kiện công suất</label>
+          <select id="b1Part" onchange="b1Calc()">
+            <option value="IRF540N">IRF540N — MOSFET N (100V / 23A@100°C)</option>
+            <option value="IRLZ44N">IRLZ44N — Logic MOSFET N (55V / 33A@100°C)</option>
+            <option value="IRF3205">IRF3205 — MOSFET N (55V / 75A@100°C)</option>
+            <option value="20N60">20N60 — MOSFET 600V sơ cấp nguồn xung</option>
+            <option value="40N60">FGH40N60 — IGBT 600V máy hàn</option>
+            <option value="FGA25N120">FGA25N120 — IGBT 1200V bếp từ / biến tần</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>Điện áp Bus DC (V) <strong id="b1LblV">12 V</strong></label><input type="range" id="b1V" min="12" max="600" step="6" value="12" oninput="b1Calc()"></div>
+        <div class="ctrl"><label>Dòng tải thực tế (A) <strong id="b1LblI">4 A</strong></label><input type="range" id="b1I" min="1" max="40" step="1" value="4" oninput="b1Calc()"></div>
+        <div class="ctrl"><label>Điện áp kích từ mạch ĐK (V) <strong id="b1LblVg">5 V</strong></label><input type="range" id="b1Vg" min="3.3" max="22" step="0.5" value="5" oninput="b1Calc()"></div>
+        <div class="ctrl"><label>Tần số đóng cắt f_sw (kHz) <strong id="b1LblF">20 kHz</strong></label><input type="range" id="b1F" min="1" max="120" step="1" value="20" oninput="b1Calc()"></div>
+      </div>
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">V_max Datasheet</div><div class="v" id="b1mV">100 V</div></div>
+          <div class="metric"><div class="k">I_max (100°C)</div><div class="v" id="b1mI">23 A</div></div>
+          <div class="metric"><div class="k">Nội trở / V_CE(sat)</div><div class="v" id="b1mLoss">44 mΩ</div></div>
+          <div class="metric"><div class="k">Áp kích chuẩn</div><div class="v" id="b1mVg">10–12 V</div></div>
+        </div>
+        <div id="b1Out"></div>
+        <div class="card" style="margin-top:10px;background:var(--surface2);">
+          <h3>📋 Tra nhanh kết quả đo chuẩn DMM (Thang Diode ▶|)</h3>
+          <div id="b1MeasGuide" style="font-size:0.84rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 3: FAULTS & SAFETY -->
+  <div id="p-fault" class="pane">
+    <div class="card">
+      <h2>🛡️ Quy tắc an toàn bắt buộc tại xưởng</h2>
+      
+  <div class="callout danger"><strong>1. Chống tĩnh điện (ESD):</strong> Chạm tay vào khung kim loại tiếp đất trước khi cầm chân Gate MOSFET/IGBT/SiC; luôn giữ chân linh kiện cắm trên xốp dẫn điện tới khi hàn.</div>
+  <div class="callout warn"><strong>2. Cách điện lưng tản nhiệt:</strong> Lưng kim loại TO-220/TO-247 nối thông chân D (MOSFET) hoặc chân C (IGBT). Khi bắt nhiều van lên cùng 1 đế nhôm, bắt buộc lót mica/silicon + long đền nhựa và đo kiểm thông mạch trước khi cấp điện.</div>
+  
+    </div>
+    <div class="card">
+      <h2>🔧 Xử lý Pan bệnh thực tế (Bấm từng tình huống để xem phân tích)</h2>
+      <div class="fault-item open">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 1: Đo MOSFET thấy D–S thông mạch 0Ω ở cả 2 chiều dù linh kiện mới mua</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Vừa lấy MOSFET từ túi đo thấy D–S kêu bíp thông mạch, sinh viên tưởng linh kiện chết chập.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Cổng Gate đang tích sẵn điện tích tĩnh điện từ tay người hoặc từ lần đo trước khiến MOSFET đang ở trạng thái mở thông.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Dùng đầu tua-vít quẹt chập cả 3 chân G–D–S trong 1 giây rồi đo lại Đỏ D – Đen S.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Nếu sau khi xả cổng mà D–S về OL thì linh kiện hoàn toàn SỐNG; nếu vẫn 0.00V mới kết luận chết chập.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 2: Lắp nhầm Diode thường 1N5408 thay Diode Schottky SR540 trong mạch PWM 20kHz</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Mạch vừa chạy vài giây thì Diode nóng rực, sau đó nổ chập cả MOSFET công suất.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> 1N5408 có thời gian phục hồi ngược t_rr rất chậm (~vài µs), ở 20kHz nó chưa kịp khóa khi MOSFET mở gây ngắn mạch ngược trực tiếp nguồn DC.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đọc mã in trên thân linh kiện; kiểm tra sụt áp thuận (Schottky chỉ 0.15–0.35V, diode thường ~0.55–0.7V).</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Bắt buộc thay đúng Diode Schottky (SR540, 1N5822, MBR) hoặc Ultra-fast Recovery (UF, MUR).</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 3: Chết chập G–S (đo G–S báo 0Ω)</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Linh kiện không điều khiển được, thường kéo hỏng luôn IC tạo xung hoặc chân vi điều khiển phía trước.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Xung nhiễu cổng vượt ±20V, sốc tĩnh điện ESD hoặc nổ kênh D–S đánh lan sang lớp oxit cổng.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Dùng DMM thang Diode đo cặp G–S và G–D (chuẩn phải báo OL ở cả 2 chiều).</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Thay van mới, kiểm tra luôn điện trở R_G, IC lái cổng phía trước và bổ sung Zener/TVS 18V bảo vệ cực Gate.</p>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SELF-CHECK QUIZ -->
+  <div id="p-quiz" class="pane">
+    <div class="card">
+      <h2>✅ Phiếu Tự Kiểm Tra Kiến Thức (BÀI 1 / 8)</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label style="font-size:0.8rem;color:var(--muted);">Họ và tên sinh viên</label><input type="text" id="svName" placeholder="VD: Nguyễn Văn A"></div>
+        <div><label style="font-size:0.8rem;color:var(--muted);">Lớp / MSSV</label><input type="text" id="svClass" placeholder="VD: C26CD1 - 260123"></div>
+      </div>
+      <div id="quizWrap"></div>
+      <button class="btn btn-primary" style="width:100%;padding:11px;font-size:0.92rem;" onclick="_gradeQuiz()">Chấm Điểm &amp; Tạo Mã Nộp Bài</button>
+      <div id="quizResult" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function safeStoreGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeStoreSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  safeStoreSet('pe_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Giao diện Sáng' : '🌙 Giao diện Tối';
+  if (typeof onThemeChange === 'function') onThemeChange();
+}
+if (safeStoreGet('pe_theme') === 'dark') {
+  document.body.classList.add('dark');
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('themeBtn');
+    if (b) b.textContent = '☀️ Giao diện Sáng';
+  });
+}
+
+function openPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (typeof onPaneOpen === 'function') onPaneOpen(id);
+}
+
+function toggleFault(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function initChecklist(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  const saved = JSON.parse(safeStoreGet('chk_' + lessonId) || '{}');
+  boxes.forEach((b, i) => {
+    b.checked = !!saved[i];
+    b.onchange = () => {
+      saved[i] = b.checked;
+      safeStoreSet('chk_' + lessonId, JSON.stringify(saved));
+      updateChkProgress(lessonId);
+    };
+  });
+  updateChkProgress(lessonId);
+}
+function updateChkProgress(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const el = document.getElementById('chkProgress');
+  if (el) el.textContent = `Tiến độ tự học: ${n}/${boxes.length} mục tiêu`;
+}
+
+function renderQuiz(lessonId, quizData) {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = quizData.map((q, idx) => `
+    <div class="q-item" id="qbox_${idx}">
+      <div class="q-title">Câu ${idx+1}: ${q.q}</div>
+      ${q.opts.map((o, oi) => `
+        <label class="q-opt">
+          <input type="radio" name="q_${idx}" value="${oi}">
+          <span>${String.fromCharCode(65+oi)}. ${o}</span>
+        </label>
+      `).join('')}
+      <div class="q-exp" id="qexp_${idx}"></div>
+    </div>
+  `).join('');
+
+  window._gradeQuiz = function() {
+    let score = 0;
+    quizData.forEach((q, idx) => {
+      const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const exp = document.getElementById(`qexp_${idx}`);
+      if (sel && parseInt(sel.value) === q.ans) {
+        score++;
+        exp.className = 'q-exp ok';
+        exp.innerHTML = `<strong>✅ Chính xác!</strong> ${q.exp}`;
+      } else {
+        exp.className = 'q-exp err';
+        exp.innerHTML = `<strong>❌ Chưa đúng.</strong> Đáp án đúng là <strong>${String.fromCharCode(65+q.ans)}</strong>. ${q.exp}`;
+      }
+    });
+    const pt = ((score / quizData.length) * 10).toFixed(1);
+    const name = (document.getElementById('svName').value || 'ChuaNhapTen').trim();
+    const cls = (document.getElementById('svClass').value || 'ChuaNhapLop').trim();
+    const code = `${lessonId}-${score}${quizData.length}-${Math.abs((name+cls+score).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7))%900+100}`;
+    const summary = `${lessonId} | ${cls} | ${name} | Diem: ${pt}/10 (${score}/${quizData.length}) | Ma: ${code}`;
+    document.getElementById('quizResult').innerHTML = `
+      <div class="callout ${score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'danger'}">
+        <strong>Kết quả tự kiểm tra: ${score}/${quizData.length} câu đúng — Quy đổi: ${pt}/10 điểm.</strong><br>
+        Chuỗi xác nhận nộp Google Form: <code id="copyCode" style="font-weight:800;">${summary}</code>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="copySummary()">📋 Sao chép mã nộp Google Form</button>
+        </div>
+      </div>
+    `;
+  };
+  window.copySummary = function() {
+    const txt = document.getElementById('copyCode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert('Đã sao chép chuỗi xác nhận!\nHãy dán vào biểu mẫu Google Form bên dưới.'));
+    else prompt('Sao chép chuỗi xác nhận bên dưới:', txt);
+  };
+}
+
+const LESSON_ID = "BAI1";
+const QUIZ_DATA = [{"q": "Lưng kim loại tản nhiệt của MOSFET kênh N vỏ TO-220 (như IRF540N) nối thông với chân nào?", "opts": ["Chân G (Gate)", "Chân D (Drain)", "Chân S (Source)", "Cách điện hoàn toàn với cả 3 chân"], "ans": 1, "exp": "Cấu trúc dẫn dòng thẳng đứng của Power MOSFET nối trực tiếp đế chip với cực Drain."}, {"q": "Khi tra Datasheet để chọn MOSFET chạy dòng liên tục 10A ngoài thực tế, cần đọc thông số I_D tại nhiệt độ vỏ nào?", "opts": ["Tại T_C = 25°C", "Tại T_C = 100°C và chọn dư gấp 2–3 lần", "Chỉ cần xem dòng xung đỉnh I_DM", "Không cần quan tâm nhiệt độ"], "ans": 1, "exp": "Thông số tại 25°C chỉ là điều kiện lý tưởng; luôn chọn theo I_D ở 100°C để tránh cháy van do quá nhiệt."}, {"q": "Trên đồng hồ VOM kim ở thang đo điện trở (×1, ×10, ×1k), que nào xuất ra cực Dương (+) của pin bên trong đồng hồ?", "opts": ["Que Đỏ (+)", "Que Đen (-)", "Không có điện áp pin", "Tùy từng thang đo"], "ans": 1, "exp": "Đặc trưng kinh điển của VOM kim: ở thang Ohm, que Đen mang cực dương (+) của pin nội."}, {"q": "Dùng ngõ ra Arduino (5V) kích thẳng vào chân Gate của IRF540N điều khiển động cơ 12V–3A làm MOSFET nóng bỏng tay. Nguyên nhân gốc là gì?", "opts": ["IRF540N chịu dòng nhỏ hơn 3A", "Chân S đấu nhầm sang 12V", "IRF540N cần 10V mới mở bão hòa; ở 5V van rơi vào vùng tuyến tính có R_DS(on) rất lớn", "Do thiếu tụ lọc nguồn"], "ans": 2, "exp": "Phải đổi sang Logic-Level MOSFET (IRLZ44N) hoặc thêm tầng đệm nâng áp kích lên 10–12V."}, {"q": "Điện áp đánh thủng tối đa của lớp cách điện cổng (V_GS max) ở hầu hết Power MOSFET & IGBT công nghiệp là bao nhiêu?", "opts": ["±5V", "±12V", "±20V", "±100V"], "ans": 2, "exp": "Lớp oxit SiO2 cực mỏng sẽ thủng vĩnh viễn nếu áp V_GS vượt quá ±20V."}];
+initChecklist(LESSON_ID);
+renderQuiz(LESSON_ID, QUIZ_DATA);
+
+  const B1_DB = {
+    IRF540N: {vmax:100, i100:23, loss:'44 mΩ', vgs:'10–12V', vgMin:9.5, fmax:200, guide:'1) Chập xả G-D-S. 2) Đỏ S – Đen D ≈ 0.52V (Diode nội); Đỏ D – Đen S = OL. 3) Giữ Đen ở S, chấm Đỏ vào G rồi về D → thông ~0.02V. 4) Chập G-S → khóa lại về OL.'},
+    IRLZ44N: {vmax:55, i100:33, loss:'22 mΩ', vgs:'5V (Logic)', vgMin:4.5, fmax:200, guide:'Đo giống IRF540N. Điểm đặc biệt: mở bão hòa tốt ngay từ ngõ ra 5V của Arduino/Vi điều khiển.'},
+    IRF3205: {vmax:55, i100:75, loss:'8 mΩ', vgs:'10–12V', vgMin:9.5, fmax:150, guide:'Nội trở cực thấp 8 mΩ. Chú ý tụ cổng C_iss lớn (~3200pF), chạy >20kHz cần IC Gate Driver.'},
+    '20N60': {vmax:600, i100:12.5, loss:'190 mΩ', vgs:'10–12V', vgMin:9.5, fmax:200, guide:'MOSFET áp cao 600V. Áp que đo DMM số đôi khi không đủ kích mở hoàn toàn ở bước 3 — nên kích thử bằng pin 9V hoặc VOM kim thang ×10k.'},
+    '40N60': {vmax:600, i100:40, loss:'1.9 V', vgs:'+15V / -5V', vgMin:12, fmax:50, guide:'IGBT có Diode nội: G-E và G-C đều OL; Đỏ E – Đen C ≈ 0.48V; Đỏ C – Đen E = OL. Dùng pin 9V (+G, -E) để thử kích mở C-E.'},
+    FGA25N120: {vmax:1200, i100:25, loss:'2.0 V', vgs:'+15V / -8V', vgMin:12, fmax:35, guide:'IGBT 1200V có Diode nội chuyên bếp từ & biến tần 380V. Đo G-E/G-C = OL; Đỏ E – Đen C ≈ 0.46V.'}
+  };
+  function b1Calc() {
+    const id = document.getElementById('b1Part').value, p = B1_DB[id];
+    const v = +document.getElementById('b1V').value, i = +document.getElementById('b1I').value;
+    const vg = +document.getElementById('b1Vg').value, f = +document.getElementById('b1F').value;
+    document.getElementById('b1LblV').textContent = v + ' V';
+    document.getElementById('b1LblI').textContent = i + ' A';
+    document.getElementById('b1LblVg').textContent = vg + ' V';
+    document.getElementById('b1LblF').textContent = f + ' kHz';
+    document.getElementById('b1mV').textContent = p.vmax + ' V';
+    document.getElementById('b1mI').textContent = p.i100 + ' A';
+    document.getElementById('b1mLoss').textContent = p.loss;
+    document.getElementById('b1mVg').textContent = p.vgs;
+    document.getElementById('b1MeasGuide').textContent = p.guide;
+    let err = false, lines = [];
+    if (p.vmax < v * 1.5) { err = true; lines.push(`❌ Quá áp: Nguồn ${v}V cần van ≥ ${(v*1.5).toFixed(0)}V (Mã này chỉ chịu ${p.vmax}V).`); }
+    else lines.push(`✅ Điện áp đạt chuẩn dự phòng (${(p.vmax/v).toFixed(1)}× nguồn).`);
+    if (p.i100 < i * 2) { err = true; lines.push(`❌ Thiếu dự phòng dòng nhiệt: Tải ${i}A cần I_(100°C) ≥ ${i*2}A.`); }
+    else lines.push(`✅ Dòng chịu đựng đạt chuẩn nhiệt (I_100°C = ${p.i100}A).`);
+    if (vg > 20) { err = true; lines.push(`❌ THỦNG CỔNG GATE: ${vg}V vượt ngưỡng tuyệt đối ±20V!`); }
+    else if (vg < p.vgMin) { err = true; lines.push(`❌ BẪY NÓNG CHÁY (Vùng tuyến tính): ${id} cần kích ${p.vgs}, cấp ${vg}V sẽ làm van mở hé và cháy!`); }
+    else lines.push(`✅ Điện áp kích cổng ${vg}V đủ mở bão hòa sâu.`);
+    if (f > p.fmax) { err = true; lines.push(`⚠️ Tần số ${f}kHz vượt vùng tối ưu (${p.fmax}kHz) gây tổn hao chuyển mạch lớn.`); }
+    else lines.push(`✅ Tần số ${f}kHz phù hợp đặc tính chuyển mạch của linh kiện.`);
+    document.getElementById('b1Out').innerHTML = `<div class="callout ${err?'danger':'ok'}"><strong>${err?'⚠️ KHÔNG NÊN DÙNG CẤU HÌNH NÀY':'✅ ĐẠT CHUẨN THIẾT KẾ CÔNG NGHIỆP'}</strong><br>${lines.join('<br>')}</div>`;
+  }
+  b1Calc();
+  
+</script>
+</body>
+</html>

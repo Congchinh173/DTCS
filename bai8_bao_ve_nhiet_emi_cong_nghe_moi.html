@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 8 / 8 — Bảo Vệ Mạch, Quản Lý Nhiệt, Chống Nhiễu EMI & Công Nghệ Mới</title>
+<style>
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent-soft: #e0f2fe;
+  --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2;
+  --amber: #b45309; --amber-bg: #fef3c7; --purple: #6d28d9; --purple-bg: #ede9fe;
+  --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  --canvas-bg: #0b1220;
+}
+body.dark {
+  --bg: #0b1220; --surface: #1e293b; --surface2: #0f172a; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent-soft: #0c4a6e66;
+  --green: #4ade80; --green-bg: #14532d66; --red: #fca5a5; --red-bg: #7f1d1d66;
+  --amber: #fde68a; --amber-bg: #78350f66; --purple: #d8b4fe; --purple-bg: #3b076466;
+  --header-bg: linear-gradient(135deg, #020617 0%, #1e293b 100%);
+  --canvas-bg: #020617;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); line-height: 1.55; padding: 12px; transition: background .2s, color .2s; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.hero {
+  background: var(--header-bg); color: #f8fafc; border-radius: 14px; padding: 16px 20px;
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.hero-badge {
+  display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: .5px;
+  background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.hero h1 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 4px; }
+.hero p { font-size: 0.85rem; color: #cbd5e1; max-width: 720px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-btn {
+  background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+.nav-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;
+}
+.nav-tab {
+  flex: 1; min-width: 145px; padding: 9px 12px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 0.84rem;
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+body.dark .nav-tab.active { color: #0f172a; }
+
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 17px; margin-bottom: 12px;
+}
+.card h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card h3 { font-size: 0.92rem; color: var(--text); margin: 10px 0 6px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+ul.clean { padding-left: 18px; font-size: 0.88rem; }
+ul.clean li { margin-bottom: 5px; }
+
+.callout {
+  padding: 10px 13px; border-radius: 9px; font-size: 0.85rem; margin: 10px 0; border-left: 4px solid;
+}
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.callout.warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.callout.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+body.dark .callout.danger, body.dark .callout.warn, body.dark .callout.ok { color: var(--text); }
+
+.formula-box {
+  background: var(--surface2); border: 1px dashed var(--accent); border-radius: 9px;
+  padding: 10px 14px; font-family: 'Cambria Math', 'Segoe UI', monospace; font-size: 0.9rem;
+  margin: 8px 0; color: var(--text);
+}
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 8px 0; }
+table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.tbl th { background: var(--surface2); color: var(--accent); font-weight: 700; }
+
+.svg-wrap {
+  background: var(--canvas-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; text-align: center; margin: 8px 0; overflow-x: auto;
+}
+.svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+canvas.scope {
+  width: 100%; height: 245px; background: var(--canvas-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: block;
+}
+
+/* Interactive controls */
+.lab-grid { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+@media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.ctrl label strong { color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+select, input[type=number], input[type=text] {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 0.85rem;
+}
+.chk {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 0.83rem;
+}
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; text-align: center; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.metric { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.metric .k { font-size: 0.72rem; color: var(--muted); }
+.metric .v { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+/* Fault cards */
+.fault-item {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.fault-head {
+  background: var(--surface2); padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.fault-body { padding: 12px 14px; font-size: 0.86rem; display: none; border-top: 1px solid var(--border); }
+.fault-item.open .fault-body { display: block; }
+
+/* Quiz */
+.q-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.q-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; }
+.q-opt {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  cursor: pointer; font-size: 0.85rem; margin-bottom: 4px;
+}
+.q-opt:hover { background: var(--surface); }
+.q-exp { margin-top: 7px; padding: 7px 10px; border-radius: 7px; font-size: 0.81rem; display: none; }
+.q-exp.ok { display: block; background: var(--green-bg); color: var(--green); }
+.q-exp.err { display: block; background: var(--red-bg); color: var(--red); }
+body.dark .q-exp.ok, body.dark .q-exp.err { color: var(--text); }
+
+.check-list label {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.check-list label:hover { background: var(--surface2); }
+
+@media print {
+  .nav-tabs, .hero-actions { display: none !important; }
+  .pane { display: block !important; page-break-inside: avoid; }
+  body { background: #fff; color: #000; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="hero-badge">BÀI 8 / 8 • 6 GIỜ (2 LT - 2 TH - 2 THI) • MÔ ĐUN ĐIỆN TỬ CÔNG SUẤT</span>
+      <h1>Bảo Vệ Mạch, Quản Lý Nhiệt, Chống Nhiễu EMI & Công Nghệ Mới</h1>
+      <p>Tính toán nhiệt trở chọn tản nhiệt, chuẩn đi dây chống nhiễu EMI trong tủ biến tần/PCB công suất và cập nhật linh kiện SiC/GaN trong điện mặt trời & xe điện.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Giao diện Tối</button>
+      <button class="icon-btn" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="openPane('p-theory', this)">📖 1. Kiến thức cốt lõi</button>
+    <button class="nav-tab" onclick="openPane('p-lab', this)">⚡ 2. Thực hành tương tác</button>
+    <button class="nav-tab" onclick="openPane('p-fault', this)">🔧 3. Pan bệnh &amp; An toàn</button>
+    <button class="nav-tab" onclick="openPane('p-quiz', this)">✅ 4. Tự kiểm tra (Quiz)</button>
+  </div>
+
+  <!-- TAB 1: THEORY -->
+  <div id="p-theory" class="pane active">
+    <div class="card">
+      <h2><span>🎯 Mục tiêu tự học &amp; Chuẩn đầu ra</span><span id="chkProgress" style="font-size:0.78rem;color:var(--muted);"></span></h2>
+      <div class="check-list"><label><input type="checkbox" class="self-chk"> <span>Áp dụng thành thạo công thức nhiệt trở T_J = T_A + P_tot·(R_thJC + R_thCS + R_thSA) để tính chọn đế nhôm tản nhiệt đạt chuẩn T_J ≤ 105°C.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Thực hiện đúng kỹ thuật đi dây chống nhiễu EMI/EMC trong tủ điện (tách máng động lực–tín hiệu, cáp bọc giáp) và 2 vòng lặp nóng trên PCB.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Nhận diện đúng cấu trúc hệ thống Điện mặt trời (MPPT, Solar Inverter, BMS) và truyền động Xe điện (PMSM/BLDC, sạc nhanh DC).</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Nắm vững đặc thù bảo trì bán dẫn vùng cấm rộng thế hệ mới (SiC MOSFET kích 18–20V, GaN HEMT) không thay thế chéo sai chủng loại.</span></label></div>
+    </div>
+    
+  <div class="card">
+    <h2>1. Quản lý nhiệt &amp; Quy chuẩn lắp ráp tản nhiệt công nghiệp</h2>
+    <div class="grid-2">
+      <div class="formula-box">
+        <strong>Mô hình mạch nhiệt nối tiếp:</strong><br>
+        <strong>T_J = T_A + P_tot · (R_thJC + R_thCS + R_thSA)</strong><br><br>
+        • T_J: Nhiệt độ lõi bán dẫn (thiết kế bền vững <strong>≤ 105°C</strong>, giới hạn cháy ~150–175°C).<br>
+        • R_thJC: Nhiệt trở Lõi → Vỏ (tra Datasheet, VD: 0.8–1.5 °C/W).<br>
+        • R_thCS: Nhiệt trở Vỏ → Nhôm (keo nhiệt + miếng lót: 0.3–0.8 °C/W).<br>
+        • R_thSA: Nhiệt trở Đế nhôm → Không khí (chọn mua theo thông số này).
+      </div>
+      <div>
+        <h3>Quy tắc lắp tản nhiệt thực chiến</h3>
+        <ul class="clean">
+          <li><strong>Bôi keo tản nhiệt thật mỏng và đều:</strong> Keo chỉ để lấp khe khí siêu nhỏ; bôi dày cộm sẽ phản tác dụng (keo dẫn nhiệt kém hơn nhôm).</li>
+          <li><strong>Siết ốc đối xứng trên Module IGBT:</strong> Siết từ từ luân phiên từng bên theo lực quy định để tránh cong vênh làm nứt đế gốm bên trong Module.</li>
+          <li><strong>Chú ý nhiệt độ trong tủ điện kín:</strong> T_A bên trong tủ nhà máy mùa nóng thường đạt <strong>45°C – 55°C</strong> chứ không phải 25°C!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Chống nhiễu EMI trong tủ điện &amp; Xu hướng công nghệ mới (SiC, GaN, Solar, EV)</h2>
+    <div class="grid-2">
+      <div>
+        <h3>📡 Quy chuẩn chống nhiễu EMI tủ điện &amp; PCB</h3>
+        <ul class="clean">
+          <li><strong>Tách máng dây:</strong> Đi riêng dây động lực ngõ ra biến tần (<code>U-V-W</code>) cách xa dây tín hiệu cảm biến/Analog 0–10V ít nhất 15–20cm; nếu buộc phải cắt nhau thì bắt chéo góc <strong>90°</strong>.</li>
+          <li><strong>Cáp bọc giáp (Shielded Cable):</strong> Nối lớp lưới chống nhiễu xuống đất <code>PE</code> tại 1 đầu (phía tủ biến tần) để tránh vòng lặp đất (Ground Loop).</li>
+          <li><strong>Trên mạch PCB:</strong> Giữ thật ngắn 2 vòng lặp nóng (Hot Loop DC-Link và Gate Driver Loop); tách riêng dây hồi tiếp mass <em>Kelvin Source/Emitter</em>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>🔋 Công nghệ mới: Điện mặt trời &amp; Xe điện</h3>
+        <ul class="clean">
+          <li><strong>Solar Inverter &amp; BESS:</strong> Tầng Boost <strong>MPPT</strong> dò điểm công suất cực đại của dàn pin PV → Nghịch lưu hòa lưới bám pha → Hệ lưu trữ pin có mạch <strong>BMS</strong> bảo vệ cell.</li>
+          <li><strong>Xe điện &amp; Trạm sạc nhanh:</strong> Dùng biến tần kéo động cơ <strong>PMSM / BLDC</strong>, bộ sạc trên xe (OBC) và trạm sạc nhanh DC 400V–800V.</li>
+          <li><strong>Bán dẫn WBG (SiC &amp; GaN):</strong> <strong>SiC MOSFET</strong> chịu áp 650–1700V nhưng chạy nhanh 50–200kHz, cần áp kích cao <strong>+18V đến +20V</strong>. <strong>GaN HEMT</strong> chạy hàng trăm kHz–MHz trong sạc nhanh &amp; nguồn AI Server. <em>Tuyệt đối không tự ý thay chéo Si MOSFET/IGBT thường vào vị trí SiC!</em></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 2: INTERACTIVE LAB -->
+  <div id="p-lab" class="pane">
+    
+  <div class="card">
+    <h2>⚡ Trạm Tính Chọn Tản Nhiệt Công Nghiệp (Thermal Calculator)</h2>
+    <div class="lab-grid">
+      <div>
+        <div class="ctrl"><label>Tổng tổn hao nhiệt P_tot (W) <strong id="b8LblP">12.0 W</strong></label><input type="range" id="b8P" min="2" max="60" step="1" value="12" oninput="b8Calc()"></div>
+        <div class="ctrl"><label>Nhiệt độ môi trường trong tủ T_A <strong id="b8LblTa">45 °C</strong></label><input type="range" id="b8Ta" min="25" max="65" step="5" value="45" oninput="b8Calc()"></div>
+        <div class="ctrl"><label>Loại đế nhôm tản nhiệt (R_thSA)</label>
+          <select id="b8Hs" onchange="b8Calc()">
+            <option value="55">Không gắn nhôm (Để trần TO-220 — 55 °C/W)</option>
+            <option value="8">Nhôm cánh nhỏ đối lưu tự nhiên (8 °C/W)</option>
+            <option value="3.5" selected>Nhôm bản lớn có rãnh sâu (3.5 °C/W)</option>
+            <option value="1.2">Nhôm lớn kèm quạt thổi cưỡng bức (1.2 °C/W)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>Cách lắp mặt tiếp xúc (R_thCS)</label>
+          <select id="b8Cs" onchange="b8Calc()">
+            <option value="0.5" selected>Có keo tản nhiệt mỏng + miếng lót Silicon (0.5 °C/W)</option>
+            <option value="2.5">Lắp khô không keo tản nhiệt (2.5 °C/W)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Nhiệt độ lõi T_J</div><div class="v" id="b8mTj" style="color:var(--green)">107 °C</div></div>
+          <div class="metric"><div class="k">Nhiệt độ vỏ van T_C</div><div class="v" id="b8mTc">93 °C</div></div>
+          <div class="metric"><div class="k">Nhiệt độ đế nhôm T_S</div><div class="v" id="b8mTs">87 °C</div></div>
+          <div class="metric"><div class="k">R_thSA yêu cầu (≤105°C)</div><div class="v" id="b8mReq" style="color:var(--accent)">3.3 °C/W</div></div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
+          <div style="font-size:0.8rem;color:var(--muted);margin-bottom:5px;">Thước đo an toàn nhiệt độ lõi bán dẫn (Giới hạn thiết kế: 105°C | Ngưỡng cháy: 150–175°C)</div>
+          <div style="height:20px;background:#334155;border-radius:99px;overflow:hidden;">
+            <div id="b8Bar" style="height:100%;width:50%;background:#22c55e;transition:.2s;"></div>
+          </div>
+        </div>
+        <div id="b8Out" class="callout ok"></div>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 3: FAULTS & SAFETY -->
+  <div id="p-fault" class="pane">
+    <div class="card">
+      <h2>🛡️ Quy tắc an toàn bắt buộc tại xưởng</h2>
+      
+  <div class="callout danger"><strong>1. An toàn điện một chiều áp cao (Solar PV &amp; Xe điện):</strong> Chuỗi tấm pin mặt trời ban ngày luôn có điện áp 400V–1000VDC và <em>không thể tắt mặt trời</em>; pin xe điện 400V–800VDC có dòng ngắn mạch cực lớn. Bắt buộc dùng găng tay cách điện cao áp, dụng cụ cách điện 1000V và rút cầu chì/CB DC chuyên dụng trước khi bảo trì.</div>
+  <div class="callout warn"><strong>2. Không thay chéo SiC / GaN bằng linh kiện Silicon thường:</strong> Mạch lái SiC thường cấp +18V/+20V và chạy tần số cao >50kHz; lắp IGBT hoặc Si MOSFET thường vào sẽ gây nổ tức thời.</div>
+  
+    </div>
+    <div class="card">
+      <h2>🔧 Xử lý Pan bệnh thực tế (Bấm từng tình huống để xem phân tích)</h2>
+      <div class="fault-item open">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 1: Tín hiệu cảm biến nhiệt/áp suất (0–10V / 4–20mA) nhảy loạn mỗi khi biến tần chạy</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Khi động cơ dừng thì PLC đọc số rất chuẩn, nhưng vừa bấm chạy biến tần là giá trị cảm biến nhảy lung tung.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Đi dây tín hiệu Analog chung máng với dây động lực U–V–W của biến tần, bị nhiễu bức xạ EMI từ sóng băm SPWM tần số cao.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Kiểm tra cách bố trí máng cáp và trạng thái tiếp địa vỏ biến tần + lưới bọc giáp cáp tín hiệu.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Tách riêng máng dây tín hiệu cách dây động lực ≥ 20cm, dùng cáp bọc giáp nối đất 1 đầu và lắp thêm bộ lọc EMI đầu vào biến tần.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 2: Module IGBT mới thay vào chạy 15 phút lại báo quá nhiệt OH dù quạt vẫn quay mạnh</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Đế nhôm sờ chỉ hơi ấm nhưng biến tần liên tục báo lỗi OH (Over Heat).</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Bôi lớp keo tản nhiệt quá dày cộm (hoặc quên bóc màng nilon bảo vệ miếng lót silicon) làm nhiệt trở R_thCS tăng vọt, nhiệt không truyền từ thân van ra nhôm được.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Tháo kiểm tra vết in keo tản nhiệt trên mặt đế đồng của Module.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Vệ sinh sạch hoàn toàn bằng cồn isopropyl, tra lớp keo mỏng đều như tờ giấy và siết ốc đối xứng đủ lực.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 3: Cháy linh kiện sau khi thay thế Si MOSFET thường vào bo sạc nhanh / biến tần Solar dùng SiC</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Bo mạch chạy thử vài giây thì van nóng rực rồi nổ chập.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Bo mạch gốc thiết kế cho SiC MOSFET chạy 80kHz với áp lái cổng +20V/-4V; Si MOSFET/IGBT thường không chịu được tần số hoặc áp kích đó.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Tra đúng mã gốc trên Datasheet trước khi tìm linh kiện thay thế.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Thay đúng chủng loại SiC MOSFET có cùng cấp điện áp, R_DS(on) và yêu cầu áp kích cổng.</p>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SELF-CHECK QUIZ -->
+  <div id="p-quiz" class="pane">
+    <div class="card">
+      <h2>✅ Phiếu Tự Kiểm Tra Kiến Thức (BÀI 8 / 8)</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label style="font-size:0.8rem;color:var(--muted);">Họ và tên sinh viên</label><input type="text" id="svName" placeholder="VD: Nguyễn Văn A"></div>
+        <div><label style="font-size:0.8rem;color:var(--muted);">Lớp / MSSV</label><input type="text" id="svClass" placeholder="VD: C26CD1 - 260123"></div>
+      </div>
+      <div id="quizWrap"></div>
+      <button class="btn btn-primary" style="width:100%;padding:11px;font-size:0.92rem;" onclick="_gradeQuiz()">Chấm Điểm &amp; Tạo Mã Nộp Bài</button>
+      <div id="quizResult" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function safeStoreGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeStoreSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  safeStoreSet('pe_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Giao diện Sáng' : '🌙 Giao diện Tối';
+  if (typeof onThemeChange === 'function') onThemeChange();
+}
+if (safeStoreGet('pe_theme') === 'dark') {
+  document.body.classList.add('dark');
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('themeBtn');
+    if (b) b.textContent = '☀️ Giao diện Sáng';
+  });
+}
+
+function openPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (typeof onPaneOpen === 'function') onPaneOpen(id);
+}
+
+function toggleFault(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function initChecklist(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  const saved = JSON.parse(safeStoreGet('chk_' + lessonId) || '{}');
+  boxes.forEach((b, i) => {
+    b.checked = !!saved[i];
+    b.onchange = () => {
+      saved[i] = b.checked;
+      safeStoreSet('chk_' + lessonId, JSON.stringify(saved));
+      updateChkProgress(lessonId);
+    };
+  });
+  updateChkProgress(lessonId);
+}
+function updateChkProgress(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const el = document.getElementById('chkProgress');
+  if (el) el.textContent = `Tiến độ tự học: ${n}/${boxes.length} mục tiêu`;
+}
+
+function renderQuiz(lessonId, quizData) {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = quizData.map((q, idx) => `
+    <div class="q-item" id="qbox_${idx}">
+      <div class="q-title">Câu ${idx+1}: ${q.q}</div>
+      ${q.opts.map((o, oi) => `
+        <label class="q-opt">
+          <input type="radio" name="q_${idx}" value="${oi}">
+          <span>${String.fromCharCode(65+oi)}. ${o}</span>
+        </label>
+      `).join('')}
+      <div class="q-exp" id="qexp_${idx}"></div>
+    </div>
+  `).join('');
+
+  window._gradeQuiz = function() {
+    let score = 0;
+    quizData.forEach((q, idx) => {
+      const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const exp = document.getElementById(`qexp_${idx}`);
+      if (sel && parseInt(sel.value) === q.ans) {
+        score++;
+        exp.className = 'q-exp ok';
+        exp.innerHTML = `<strong>✅ Chính xác!</strong> ${q.exp}`;
+      } else {
+        exp.className = 'q-exp err';
+        exp.innerHTML = `<strong>❌ Chưa đúng.</strong> Đáp án đúng là <strong>${String.fromCharCode(65+q.ans)}</strong>. ${q.exp}`;
+      }
+    });
+    const pt = ((score / quizData.length) * 10).toFixed(1);
+    const name = (document.getElementById('svName').value || 'ChuaNhapTen').trim();
+    const cls = (document.getElementById('svClass').value || 'ChuaNhapLop').trim();
+    const code = `${lessonId}-${score}${quizData.length}-${Math.abs((name+cls+score).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7))%900+100}`;
+    const summary = `${lessonId} | ${cls} | ${name} | Diem: ${pt}/10 (${score}/${quizData.length}) | Ma: ${code}`;
+    document.getElementById('quizResult').innerHTML = `
+      <div class="callout ${score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'danger'}">
+        <strong>Kết quả tự kiểm tra: ${score}/${quizData.length} câu đúng — Quy đổi: ${pt}/10 điểm.</strong><br>
+        Chuỗi xác nhận nộp Google Form: <code id="copyCode" style="font-weight:800;">${summary}</code>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="copySummary()">📋 Sao chép mã nộp Google Form</button>
+        </div>
+      </div>
+    `;
+  };
+  window.copySummary = function() {
+    const txt = document.getElementById('copyCode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert('Đã sao chép chuỗi xác nhận!\nHãy dán vào biểu mẫu Google Form bên dưới.'));
+    else prompt('Sao chép chuỗi xác nhận bên dưới:', txt);
+  };
+}
+
+const LESSON_ID = "BAI8";
+const QUIZ_DATA = [{"q": "Một MOSFET có tổn hao P_tot = 10W trong tủ điện T_A = 40°C; biết R_thJC = 1.2°C/W, R_thCS = 0.8°C/W và đế nhôm có R_thSA = 4.0°C/W. Nhiệt độ lõi T_J là bao nhiêu?", "opts": ["60 °C", "80 °C", "100 °C", "140 °C"], "ans": 2, "exp": "T_J = 40 + 10 × (1.2 + 0.8 + 4.0) = 40 + 60 = 100°C (đạt chuẩn thiết kế ≤ 105°C)."}, {"q": "Thao tác bôi keo tản nhiệt nào dưới đây là ĐÚNG kỹ thuật xưởng?", "opts": ["Bôi càng dày càng tốt để cách điện", "Vệ sinh sạch bề mặt rồi bôi một lớp thật mỏng và đều vừa đủ lấp khe khí siêu nhỏ", "Chỉ cần chấm 1 giọt nhỏ ở góc ngoài", "Không cần keo khi bắt lên đế nhôm"], "ans": 1, "exp": "Keo tản nhiệt dẫn nhiệt kém hơn kim loại nhôm/đồng nên bôi dày sẽ làm tăng nhiệt trở R_thCS."}, {"q": "Để chống nhiễu EMI từ biến tần làm loạn tín hiệu cảm biến Analog 0–10V trong tủ điện, giải pháp nào là đúng chuẩn?", "opts": ["Bó chung dây U–V–W với dây cảm biến cho gọn tủ", "Tách riêng máng dây động lực và dây tín hiệu, dùng cáp bọc giáp nối đất 1 đầu", "Tháo bỏ dây tiếp địa PE của biến tần", "Tăng chiều dài dây cảm biến"], "ans": 1, "exp": "Tách máng cáp và dùng cáp bọc giáp nối đất 1 đầu giúp triệt tiêu nhiễu cảm ứng và vòng lặp đất."}, {"q": "Đặc điểm nổi bật nào đúng với linh kiện bán dẫn thế hệ mới SiC MOSFET so với IGBT truyền thống?", "opts": ["Chỉ chịu áp dưới 50V", "Chịu áp cao (650–1700V) nhưng đóng cắt nhanh ở tần số cao (50–200kHz), không có dòng đuôi, thường cần áp kích +18V..+20V", "Có dòng đuôi rất lớn", "Chỉ dùng cho lưới 50Hz"], "ans": 1, "exp": "SiC MOSFET kết hợp chịu áp cao với tốc độ đóng cắt nhanh, được dùng mạnh trong xe điện 800V và Solar Inverter."}, {"q": "Trong hệ thống điện mặt trời hòa lưới, thuật toán MPPT có vai trò gì?", "opts": ["Đổi điện AC thành DC", "Liên tục điều chỉnh Duty Cycle bộ DC–DC để khai thác điểm công suất cực đại của tấm pin PV theo nắng/nhiệt độ", "Chống sét trực tiếp", "Ngắt cầu chì khi trời tối"], "ans": 1, "exp": "MPPT (Maximum Power Point Tracking) giúp tấm pin mặt trời luôn làm việc tại điểm công suất đỉnh."}];
+initChecklist(LESSON_ID);
+renderQuiz(LESSON_ID, QUIZ_DATA);
+
+  function b8Calc() {
+    const P = +document.getElementById('b8P').value;
+    const Ta = +document.getElementById('b8Ta').value;
+    const Rsa = +document.getElementById('b8Hs').value;
+    const Rcs = +document.getElementById('b8Cs').value;
+    const Rjc = 1.2;
+    document.getElementById('b8LblP').textContent = P.toFixed(1) + ' W';
+    document.getElementById('b8LblTa').textContent = Ta + ' °C';
+
+    const Ts = Ta + P * Rsa;
+    const Tc = Ts + P * Rcs;
+    const Tj = Tc + P * Rjc;
+    const reqRsa = (105 - Ta) / P - Rjc - Rcs;
+
+    document.getElementById('b8mTj').textContent = Math.min(Tj, 450).toFixed(0) + ' °C';
+    document.getElementById('b8mTc').textContent = Math.min(Tc, 420).toFixed(0) + ' °C';
+    document.getElementById('b8mTs').textContent = Math.min(Ts, 400).toFixed(0) + ' °C';
+    document.getElementById('b8mReq').textContent = reqRsa > 0 ? '≤ ' + reqRsa.toFixed(1) + ' °C/W' : 'Cần giảm tổn hao!';
+
+    const bar = document.getElementById('b8Bar');
+    bar.style.width = Math.min(100, (Tj / 175) * 100) + '%';
+    const out = document.getElementById('b8Out');
+    if (Tj > 150) {
+      bar.style.background = '#ef4444';
+      document.getElementById('b8mTj').style.color = 'var(--red)';
+      out.className = 'callout danger';
+      out.innerHTML = `💥 <strong>QUÁ NHIỆT CHÁY VAN (T_J = ${Tj.toFixed(0)}°C)!</strong> Bắt buộc nâng cấp lên đế nhôm có R_thSA ≤ ${Math.max(0.5,reqRsa).toFixed(1)} °C/W (thêm quạt gió cưỡng bức) và bôi keo tản nhiệt mỏng đều.`;
+    } else if (Tj > 105) {
+      bar.style.background = '#f59e0b';
+      document.getElementById('b8mTj').style.color = 'var(--amber)';
+      out.className = 'callout warn';
+      out.innerHTML = `⚠️ <strong>Vượt ngưỡng thiết kế bền vững 105°C (T_J = ${Tj.toFixed(0)}°C):</strong> Linh kiện vẫn chạy được nhưng tuổi thọ giảm nhanh. Nên chọn nhôm lớn hơn hoặc thêm quạt tủ.`;
+    } else {
+      bar.style.background = '#22c55e';
+      document.getElementById('b8mTj').style.color = 'var(--green)';
+      out.className = 'callout ok';
+      out.innerHTML = `✅ <strong>ĐẠT CHUẨN NHIỆT CÔNG NGHIỆP (T_J = ${Tj.toFixed(0)}°C ≤ 105°C):</strong> Hệ thống vận hành mát, ổn định dài hạn trong môi trường tủ điện ${Ta}°C.`;
+    }
+  }
+  b8Calc();
+  
+</script>
+</body>
+</html>

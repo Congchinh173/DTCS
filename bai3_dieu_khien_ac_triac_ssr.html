@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 3 / 8 — Điều Khiển Công Suất Tải Xoay Chiều AC (TRIAC, DIAC & SSR)</title>
+<style>
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent-soft: #e0f2fe;
+  --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2;
+  --amber: #b45309; --amber-bg: #fef3c7; --purple: #6d28d9; --purple-bg: #ede9fe;
+  --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  --canvas-bg: #0b1220;
+}
+body.dark {
+  --bg: #0b1220; --surface: #1e293b; --surface2: #0f172a; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent-soft: #0c4a6e66;
+  --green: #4ade80; --green-bg: #14532d66; --red: #fca5a5; --red-bg: #7f1d1d66;
+  --amber: #fde68a; --amber-bg: #78350f66; --purple: #d8b4fe; --purple-bg: #3b076466;
+  --header-bg: linear-gradient(135deg, #020617 0%, #1e293b 100%);
+  --canvas-bg: #020617;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); line-height: 1.55; padding: 12px; transition: background .2s, color .2s; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.hero {
+  background: var(--header-bg); color: #f8fafc; border-radius: 14px; padding: 16px 20px;
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.hero-badge {
+  display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: .5px;
+  background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.hero h1 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 4px; }
+.hero p { font-size: 0.85rem; color: #cbd5e1; max-width: 720px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-btn {
+  background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+.nav-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;
+}
+.nav-tab {
+  flex: 1; min-width: 145px; padding: 9px 12px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 0.84rem;
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+body.dark .nav-tab.active { color: #0f172a; }
+
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 17px; margin-bottom: 12px;
+}
+.card h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card h3 { font-size: 0.92rem; color: var(--text); margin: 10px 0 6px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+ul.clean { padding-left: 18px; font-size: 0.88rem; }
+ul.clean li { margin-bottom: 5px; }
+
+.callout {
+  padding: 10px 13px; border-radius: 9px; font-size: 0.85rem; margin: 10px 0; border-left: 4px solid;
+}
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.callout.warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.callout.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+body.dark .callout.danger, body.dark .callout.warn, body.dark .callout.ok { color: var(--text); }
+
+.formula-box {
+  background: var(--surface2); border: 1px dashed var(--accent); border-radius: 9px;
+  padding: 10px 14px; font-family: 'Cambria Math', 'Segoe UI', monospace; font-size: 0.9rem;
+  margin: 8px 0; color: var(--text);
+}
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 8px 0; }
+table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.tbl th { background: var(--surface2); color: var(--accent); font-weight: 700; }
+
+.svg-wrap {
+  background: var(--canvas-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; text-align: center; margin: 8px 0; overflow-x: auto;
+}
+.svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+canvas.scope {
+  width: 100%; height: 245px; background: var(--canvas-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: block;
+}
+
+/* Interactive controls */
+.lab-grid { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+@media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.ctrl label strong { color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+select, input[type=number], input[type=text] {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 0.85rem;
+}
+.chk {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 0.83rem;
+}
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; text-align: center; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.metric { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.metric .k { font-size: 0.72rem; color: var(--muted); }
+.metric .v { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+/* Fault cards */
+.fault-item {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.fault-head {
+  background: var(--surface2); padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.fault-body { padding: 12px 14px; font-size: 0.86rem; display: none; border-top: 1px solid var(--border); }
+.fault-item.open .fault-body { display: block; }
+
+/* Quiz */
+.q-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.q-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; }
+.q-opt {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  cursor: pointer; font-size: 0.85rem; margin-bottom: 4px;
+}
+.q-opt:hover { background: var(--surface); }
+.q-exp { margin-top: 7px; padding: 7px 10px; border-radius: 7px; font-size: 0.81rem; display: none; }
+.q-exp.ok { display: block; background: var(--green-bg); color: var(--green); }
+.q-exp.err { display: block; background: var(--red-bg); color: var(--red); }
+body.dark .q-exp.ok, body.dark .q-exp.err { color: var(--text); }
+
+.check-list label {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.check-list label:hover { background: var(--surface2); }
+
+@media print {
+  .nav-tabs, .hero-actions { display: none !important; }
+  .pane { display: block !important; page-break-inside: avoid; }
+  body { background: #fff; color: #000; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="hero-badge">BÀI 3 / 8 • 8 GIỜ (2 LT - 6 TH) • MÔ ĐUN ĐIỆN TỬ CÔNG SUẤT</span>
+      <h1>Điều Khiển Công Suất Tải Xoay Chiều AC (TRIAC, DIAC & SSR)</h1>
+      <p>Nguyên lý cắt pha bằng TRIAC–DIAC, thiết kế mạch Snubber R–C chống tự kích dẫn trên tải quạt và ứng dụng Rơ-le bán dẫn SSR trong tủ điều khiển nhiệt.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Giao diện Tối</button>
+      <button class="icon-btn" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="openPane('p-theory', this)">📖 1. Kiến thức cốt lõi</button>
+    <button class="nav-tab" onclick="openPane('p-lab', this)">⚡ 2. Thực hành tương tác</button>
+    <button class="nav-tab" onclick="openPane('p-fault', this)">🔧 3. Pan bệnh &amp; An toàn</button>
+    <button class="nav-tab" onclick="openPane('p-quiz', this)">✅ 4. Tự kiểm tra (Quiz)</button>
+  </div>
+
+  <!-- TAB 1: THEORY -->
+  <div id="p-theory" class="pane active">
+    <div class="card">
+      <h2><span>🎯 Mục tiêu tự học &amp; Chuẩn đầu ra</span><span id="chkProgress" style="font-size:0.78rem;color:var(--muted);"></span></h2>
+      <div class="check-list"><label><input type="checkbox" class="self-chk"> <span>Giải thích được nguyên lý điều khiển góc pha α bằng mạch dịch pha R–C, DIAC DB3 và TRIAC BTA16.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Trình bày được lý do bắt buộc lắp mạch Snubber R–C (100Ω + 0.1µF/400V) khi điều khiển tải cảm AC (quạt, cuộn hút).</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Phân biệt được SSR Zero-Crossing và Random Turn-on; tính được công suất nhiệt P_SSR để chọn đế nhôm tản nhiệt.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Tuân thủ nghiêm ngặt an toàn 220VAC: dùng Biến áp cách ly, ELCB và tuyệt đối không kẹp mass Oscilloscope để bàn vào lưới.</span></label></div>
+    </div>
+    
+  <div class="card">
+    <h2>1. Điều khiển góc pha AC bằng TRIAC (BTA16) &amp; DIAC (DB3)</h2>
+    <div class="grid-2">
+      <div>
+        <ul class="clean">
+          <li><strong>TRIAC:</strong> Tương đương 2 SCR mắc song song ngược, dẫn được cả 2 bán kỳ xoay chiều (chân <code>T1 – T2 – G</code>).</li>
+          <li><strong>DIAC (DB3):</strong> Diode 2 chiều có ngưỡng đánh thủng đối xứng <strong>±32V</strong>. Khi tụ dịch pha 0.1µF nạp tới 32V, DIAC thông đột ngột bắn xung kích sắc nét vào chân G giúp TRIAC mở đều nhau ở cả 2 nửa chu kỳ.</li>
+          <li><strong>Snubber R–C (100Ω/1W + 0.1µF/400V):</strong> Bắt buộc mắc song song <code>T1 – T2</code> khi kéo <strong>quạt điện / tải cảm</strong> để hãm tốc độ tăng áp <code>dv/dt</code> lúc khóa van, chống hiện tượng TRIAC tự kích dẫn mất kiểm soát.</li>
+        </ul>
+      </div>
+      <div class="formula-box">
+        <strong>Công thức điện áp hiệu dụng tải trở:</strong><br>
+        U_rms = U₂ · √[ 1 − (α/π) + sin(2α)/(2π) ]<br><br>
+        • α nhỏ (15°–30°): Mở sớm → Quạt quay mạnh.<br>
+        • α = 90°: Mở giữa bán kỳ → U_rms ≈ 0.707 · U₂ (50% công suất).<br>
+        • α lớn (135°–160°): Mở muộn → Quạt quay chậm.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Rơ-le bán dẫn công nghiệp (SSR) &amp; So sánh với Rơ-le cơ</h2>
+    <div style="overflow-x:auto;">
+      <table class="tbl">
+        <thead><tr><th>Tiêu chí</th><th>Rơ-le cơ khí / Contactor</th><th>SSR (Solid State Relay)</th></tr></thead>
+        <tbody>
+          <tr><td>Cấu tạo đóng cắt</td><td>Tiếp điểm cơ khí đóng mở bằng cuộn hút</td><td>Cách ly quang (Opto) + TRIAC/SCR đúc kín</td></tr>
+          <tr><td>Tốc độ &amp; Độ bền</td><td>Chậm, sinh hồ quang cháy tiếp điểm khi đóng mở dày</td><td>Siêu nhanh, không tia lửa, bền hàng triệu chu kỳ</td></tr>
+          <tr><td>Phân loại công nghiệp</td><td>Thường mở (NO) / Thường đóng (NC)</td><td><strong>Zero-Crossing</strong> (đóng tại 0V — chuẩn tải nhiệt) &amp; <strong>Random</strong> (tải cảm/cắt pha)</td></tr>
+          <tr><td>Yêu cầu tản nhiệt</td><td>Không cần tản nhiệt</td><td><strong>Bắt buộc đế nhôm + keo nhiệt khi I &gt; 5A</strong> (do sụt áp ~1.2V)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula-box">
+      • Công suất tỏa nhiệt trên SSR: <strong>P_SSR ≈ 1.2 V × I_tải</strong> &nbsp;(VD: Thanh nhiệt 2200W → I = 10A → P_SSR = 12W → Bắt buộc gắn đế nhôm!).<br>
+      • Ứng dụng mở rộng: <strong>Bộ khởi động mềm (Soft Starter)</strong> dùng 3 cặp SCR đấu song song ngược tăng dần góc dẫn để giảm dòng khởi động động cơ 3 pha.
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 2: INTERACTIVE LAB -->
+  <div id="p-lab" class="pane">
+    
+  <div class="card">
+    <h2>⚡ Mô Phỏng Sóng Cắt Pha Dimmer TRIAC &amp; Tính Chọn Tản Nhiệt SSR</h2>
+    <div class="lab-grid">
+      <div>
+        <div class="ctrl"><label>Góc kích pha α (Xoay chiết áp RV1) <strong id="b3LblA">75°</strong></label><input type="range" id="b3A" min="15" max="165" value="75" oninput="b3Update()"></div>
+        <div class="chk"><span>Mạch Snubber R–C (cho tải quạt)</span><input type="checkbox" id="b3Snub" checked onchange="b3Update()"></div>
+        <div class="chk"><span>Có DIAC DB3 đối xứng</span><input type="checkbox" id="b3Diac" checked onchange="b3Update()"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+        <h3 style="margin-top:0;">🔥 Bộ tính nhanh nhiệt độ SSR (220VAC)</h3>
+        <div class="ctrl"><label>Công suất tải nhiệt (W) <strong id="b3LblW">2200 W</strong></label><input type="range" id="b3W" min="440" max="4400" step="220" value="2200" oninput="b3Update()"></div>
+        <div class="chk"><span>Gắn đế nhôm tản nhiệt + keo nhiệt</span><input type="checkbox" id="b3Hs" checked onchange="b3Update()"></div>
+        <div id="b3SsrOut" class="callout ok"></div>
+      </div>
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Góc kích α</div><div class="v" id="b3mA" style="color:var(--purple)">75°</div></div>
+          <div class="metric"><div class="k">U_rms đặt lên tải</div><div class="v" id="b3mU" style="color:var(--green)">182 V</div></div>
+          <div class="metric"><div class="k">Dòng tải SSR</div><div class="v" id="b3mI" style="color:var(--accent)">10.0 A</div></div>
+          <div class="metric"><div class="k">Nhiệt độ vỏ SSR</div><div class="v" id="b3mT">56 °C</div></div>
+        </div>
+        <canvas id="b3Cv" class="scope" width="720" height="245"></canvas>
+        <div id="b3DimMsg" class="callout info" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 3: FAULTS & SAFETY -->
+  <div id="p-fault" class="pane">
+    <div class="card">
+      <h2>🛡️ Quy tắc an toàn bắt buộc tại xưởng</h2>
+      
+  <div class="callout danger"><strong>1. An toàn tuyệt đối với lưới 220VAC:</strong> Toàn bộ mạch Dimmer và tải 220V trên bàn thực hành phải cấp qua <strong>Biến áp cách ly + CB chống giật (ELCB)</strong>; lắp trục/núm vặn nhựa cách điện cho chiết áp.</div>
+  <div class="callout danger"><strong>2. Cấm kẹp mass Oscilloscope vào 220VAC:</strong> Kẹp cá sấu màu đen của máy hiện sóng để bàn nối thẳng xuống dây tiếp địa lưới (PE). Kẹp trực tiếp vào mạch lưới 220V sẽ gây ngắn mạch nổ máy ngay lập tức!</div>
+  
+    </div>
+    <div class="card">
+      <h2>🔧 Xử lý Pan bệnh thực tế (Bấm từng tình huống để xem phân tích)</h2>
+      <div class="fault-item open">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 1: Quạt chạy vọt 100% không giảm tốc được dù đã vặn chiết áp về nhỏ nhất</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Mạch Dimmer lắp xong, cắm điện quạt chạy tối đa hoặc giật mạnh mất kiểm soát.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> (1) Chết chập T1–T2 của TRIAC, hoặc (2) Quên lắp mạch Snubber R–C trên tải cảm gây tự kích dẫn do dv/dt.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Ngắt điện, dùng DMM đo T1–T2 (chuẩn phải OL cả 2 chiều); kiểm tra lại nhánh 100Ω + 0.1µF/400V.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Thay TRIAC mới nếu chập và bắt buộc lắp đủ cụm Snubber R–C chịu áp ≥ 400V.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 2: Đấu nhầm chân T1 và T2 của TRIAC BTA16</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Quạt chạy yếu, rung ù lớn hoặc chỉ điều chỉnh được một nửa công suất.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Mạch kích R–C–DIAC phải nối tham chiếu về cực T1 (chân 1). Khi đảo nhầm T1 và T2, cực Gate mất điện thế tham chiếu chuẩn.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đối chiếu lại thứ tự chân mặt chữ: 1:T1 – 2:T2 – 3:G.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Đấu lại đúng cực T1 nối về chân tụ dịch pha 0.1µF.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 3: Lò sấy quá nhiệt cháy sản phẩm dù đèn báo trên bộ điều khiển PID đã tắt</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Ngõ ra 24VDC của bộ PID đã ngắt về 0V nhưng ampe kìm đo dây thanh nhiệt vẫn còn dòng 10A–20A.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> SSR bị chết chập cứng ngõ ra AC (thường do quên gắn đế nhôm tản nhiệt hoặc chọn dư dòng quá thấp).</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đo thông mạch 2 cọc AC (1–2) của SSR sau khi đã cắt nguồn.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Thay SSR mới chọn dòng danh định gấp 2.5–3 lần dòng tải, bắt lên đế nhôm có bôi lớp keo tản nhiệt mỏng đều.</p>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SELF-CHECK QUIZ -->
+  <div id="p-quiz" class="pane">
+    <div class="card">
+      <h2>✅ Phiếu Tự Kiểm Tra Kiến Thức (BÀI 3 / 8)</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label style="font-size:0.8rem;color:var(--muted);">Họ và tên sinh viên</label><input type="text" id="svName" placeholder="VD: Nguyễn Văn A"></div>
+        <div><label style="font-size:0.8rem;color:var(--muted);">Lớp / MSSV</label><input type="text" id="svClass" placeholder="VD: C26CD1 - 260123"></div>
+      </div>
+      <div id="quizWrap"></div>
+      <button class="btn btn-primary" style="width:100%;padding:11px;font-size:0.92rem;" onclick="_gradeQuiz()">Chấm Điểm &amp; Tạo Mã Nộp Bài</button>
+      <div id="quizResult" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function safeStoreGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeStoreSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  safeStoreSet('pe_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Giao diện Sáng' : '🌙 Giao diện Tối';
+  if (typeof onThemeChange === 'function') onThemeChange();
+}
+if (safeStoreGet('pe_theme') === 'dark') {
+  document.body.classList.add('dark');
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('themeBtn');
+    if (b) b.textContent = '☀️ Giao diện Sáng';
+  });
+}
+
+function openPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (typeof onPaneOpen === 'function') onPaneOpen(id);
+}
+
+function toggleFault(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function initChecklist(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  const saved = JSON.parse(safeStoreGet('chk_' + lessonId) || '{}');
+  boxes.forEach((b, i) => {
+    b.checked = !!saved[i];
+    b.onchange = () => {
+      saved[i] = b.checked;
+      safeStoreSet('chk_' + lessonId, JSON.stringify(saved));
+      updateChkProgress(lessonId);
+    };
+  });
+  updateChkProgress(lessonId);
+}
+function updateChkProgress(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const el = document.getElementById('chkProgress');
+  if (el) el.textContent = `Tiến độ tự học: ${n}/${boxes.length} mục tiêu`;
+}
+
+function renderQuiz(lessonId, quizData) {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = quizData.map((q, idx) => `
+    <div class="q-item" id="qbox_${idx}">
+      <div class="q-title">Câu ${idx+1}: ${q.q}</div>
+      ${q.opts.map((o, oi) => `
+        <label class="q-opt">
+          <input type="radio" name="q_${idx}" value="${oi}">
+          <span>${String.fromCharCode(65+oi)}. ${o}</span>
+        </label>
+      `).join('')}
+      <div class="q-exp" id="qexp_${idx}"></div>
+    </div>
+  `).join('');
+
+  window._gradeQuiz = function() {
+    let score = 0;
+    quizData.forEach((q, idx) => {
+      const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const exp = document.getElementById(`qexp_${idx}`);
+      if (sel && parseInt(sel.value) === q.ans) {
+        score++;
+        exp.className = 'q-exp ok';
+        exp.innerHTML = `<strong>✅ Chính xác!</strong> ${q.exp}`;
+      } else {
+        exp.className = 'q-exp err';
+        exp.innerHTML = `<strong>❌ Chưa đúng.</strong> Đáp án đúng là <strong>${String.fromCharCode(65+q.ans)}</strong>. ${q.exp}`;
+      }
+    });
+    const pt = ((score / quizData.length) * 10).toFixed(1);
+    const name = (document.getElementById('svName').value || 'ChuaNhapTen').trim();
+    const cls = (document.getElementById('svClass').value || 'ChuaNhapLop').trim();
+    const code = `${lessonId}-${score}${quizData.length}-${Math.abs((name+cls+score).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7))%900+100}`;
+    const summary = `${lessonId} | ${cls} | ${name} | Diem: ${pt}/10 (${score}/${quizData.length}) | Ma: ${code}`;
+    document.getElementById('quizResult').innerHTML = `
+      <div class="callout ${score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'danger'}">
+        <strong>Kết quả tự kiểm tra: ${score}/${quizData.length} câu đúng — Quy đổi: ${pt}/10 điểm.</strong><br>
+        Chuỗi xác nhận nộp Google Form: <code id="copyCode" style="font-weight:800;">${summary}</code>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="copySummary()">📋 Sao chép mã nộp Google Form</button>
+        </div>
+      </div>
+    `;
+  };
+  window.copySummary = function() {
+    const txt = document.getElementById('copyCode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert('Đã sao chép chuỗi xác nhận!\nHãy dán vào biểu mẫu Google Form bên dưới.'));
+    else prompt('Sao chép chuỗi xác nhận bên dưới:', txt);
+  };
+}
+
+const LESSON_ID = "BAI3";
+const QUIZ_DATA = [{"q": "Trong mạch Dimmer AC dùng TRIAC BTA16, linh kiện DIAC DB3 có chức năng chính là gì?", "opts": ["Hạn dòng cho quạt điện", "Tạo ngưỡng đánh thủng đối xứng ±32V giúp kích mở TRIAC dứt khoát ở cả 2 bán kỳ", "Chỉnh lưu điện áp AC sang DC", "Chống quá dòng ngắn mạch"], "ans": 1, "exp": "DIAC DB3 đảm bảo góc kích cân bằng hai bán kỳ dương–âm và dòng xung kích gọn sắc."}, {"q": "Vì sao khi điều khiển quạt điện AC bằng TRIAC bắt buộc phải lắp thêm mạch Snubber R–C song song T1–T2?", "opts": ["Để tăng tốc độ quay quạt", "Để hãm tốc độ tăng áp dv/dt trên tải cảm, chống TRIAC tự kích dẫn ngoài ý muốn", "Để tiết kiệm điện năng", "Để thay thế cầu chì"], "ans": 1, "exp": "Tải cảm gây lệch pha dòng–áp tạo xung dv/dt cao lúc khóa van, dễ kích mở nhầm TRIAC."}, {"q": "Một máy ép nhựa dùng SSR kéo thanh nhiệt 220V – 3300W (I = 15A) liên tục. Công suất tỏa nhiệt trên SSR xấp xỉ bao nhiêu?", "opts": ["1.5 W (không cần tản nhiệt)", "Khoảng 18 W (bắt buộc gắn đế nhôm tản nhiệt + keo nhiệt)", "150 W", "0 W vì là linh kiện bán dẫn"], "ans": 1, "exp": "P_SSR ≈ 1.2V × 15A = 18W; gắn trần lên ray nhựa sẽ cháy chập chỉ sau vài phút."}, {"q": "Loại SSR nào phù hợp nhất để điều khiển thanh điện trở nhiệt lò sấy nhằm giảm thiểu nhiễu điện từ EMI?", "opts": ["Random Turn-on SSR", "Zero-Crossing SSR (đóng cắt tại điểm điện áp bằng 0)", "SSR một chiều DC-DC", "Rơ-le cơ khí 5A"], "ans": 1, "exp": "Zero-Crossing SSR chỉ đóng khi sóng AC đi qua điểm 0V, triệt tiêu xung nhiễu và sốc dòng."}, {"q": "Vì sao CẤM kẹp trực tiếp dây mass (kẹp cá sấu) của máy hiện sóng để bàn vào mạch Dimmer 220VAC nối thẳng lưới?", "opts": ["Làm nhiễu sóng hiển thị", "Dây mass máy hiện sóng nối đất lưới (PE) nên sẽ gây ngắn mạch nổ bo và hỏng máy hiện sóng", "Chỉ đo được điện áp dưới 5V", "Làm quạt quay ngược chiều"], "ans": 1, "exp": "Bắt buộc dùng que đo vi sai cao áp hoặc cấp nguồn mạch đo qua Biến áp cách ly."}];
+initChecklist(LESSON_ID);
+renderQuiz(LESSON_ID, QUIZ_DATA);
+
+  function b3Update() {
+    const aDeg = +document.getElementById('b3A').value, a = aDeg * Math.PI / 180;
+    const snub = document.getElementById('b3Snub').checked, diac = document.getElementById('b3Diac').checked;
+    const Wload = +document.getElementById('b3W').value, hs = document.getElementById('b3Hs').checked;
+    document.getElementById('b3LblA').textContent = aDeg + '°';
+    document.getElementById('b3LblW').textContent = Wload + ' W';
+
+    let urms = 220 * Math.sqrt(Math.max(0, 1 - a/Math.PI + Math.sin(2*a)/(2*Math.PI)));
+    let dimMsg = `✅ Sóng cắt pha đối xứng 2 bán kỳ. Điện áp hiệu dụng U_rms = ${urms.toFixed(1)}V.`;
+    if (!snub) { urms = 216; dimMsg = '⚠️ THIẾU SNUBBER R–C trên tải quạt: Nhiễu dv/dt làm TRIAC tự kích mở ngay đầu bán kỳ → Mất điều tốc!'; }
+    else if (!diac) { urms *= 0.87; dimMsg = '⚠️ Thiếu DIAC DB3: Hai bán kỳ dương/âm kích lệch góc nhau gây tiếng ù 50Hz khó chịu trên quạt.'; }
+
+    const I = Wload / 220, Pssr = 1.2 * I, Tssr = 30 + Pssr * (hs ? 2.2 : 11.5);
+    document.getElementById('b3mA').textContent = aDeg + '°';
+    document.getElementById('b3mU').textContent = urms.toFixed(1) + ' V';
+    document.getElementById('b3mI').textContent = I.toFixed(1) + ' A';
+    document.getElementById('b3mT').textContent = Tssr.toFixed(0) + ' °C';
+    document.getElementById('b3mT').style.color = Tssr >= 100 ? 'var(--red)' : Tssr >= 70 ? 'var(--amber)' : 'var(--green)';
+    document.getElementById('b3DimMsg').innerHTML = dimMsg;
+    const ssrBox = document.getElementById('b3SsrOut');
+    if (Tssr >= 100) {
+      ssrBox.className = 'callout danger';
+      ssrBox.innerHTML = `💥 QUÁ NHIỆT CHẬP SSR (${Tssr.toFixed(0)}°C)! Tổn hao ${Pssr.toFixed(1)}W mà không có nhôm tản nhiệt → Chết chập T1–T2!`;
+    } else if (Tssr >= 70) {
+      ssrBox.className = 'callout warn';
+      ssrBox.innerHTML = `⚠️ SSR nóng (${Tssr.toFixed(0)}°C, P_loss = ${Pssr.toFixed(1)}W). Cần đế nhôm lớn hơn hoặc thêm quạt tủ.`;
+    } else {
+      ssrBox.className = 'callout ok';
+      ssrBox.innerHTML = `✅ SSR chạy mát (${Tssr.toFixed(0)}°C, P_loss = ${Pssr.toFixed(1)}W). Chọn SSR dòng danh định ≥ ${(I*2.5).toFixed(0)}A.`;
+    }
+
+    const cv = document.getElementById('b3Cv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, mid = H/2;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for(let i=0;i<=8;i++){ctx.beginPath();ctx.moveTo(i*W/8,0);ctx.lineTo(i*W/8,H);ctx.stroke();}
+    ctx.strokeStyle = '#475569'; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+    const N = 600, amp = H*0.4;
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.3; ctx.setLineDash([4,4]); ctx.beginPath();
+    for(let i=0;i<=N;i++){ const th=i/N*4*Math.PI; const y=mid-Math.sin(th)*amp; if(i===0)ctx.moveTo(0,y);else ctx.lineTo(i/N*W,y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.6; ctx.beginPath();
+    for(let i=0;i<=N;i++){
+      const th=i/N*4*Math.PI, half=th%Math.PI, isNeg=Math.floor(th/Math.PI)%2===1;
+      const ae = !snub ? 0.08 : (!diac && isNeg ? Math.min(Math.PI-0.1, a+0.45) : a);
+      const val = half >= ae ? Math.sin(th) : 0;
+      const y = mid - val*amp;
+      if(i===0)ctx.moveTo(0,y); else ctx.lineTo(i/N*W,y);
+    }
+    ctx.stroke();
+  }
+  function onPaneOpen(id){ if(id==='p-lab') b3Update(); }
+  b3Update();
+  
+</script>
+</body>
+</html>

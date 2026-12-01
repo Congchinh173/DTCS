@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 4 / 8 — Mạch Chỉnh Lưu Có Điều Khiển (SCR) & Ứng Dụng Công Nghiệp</title>
+<style>
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --surface2: #f1f5f9; --border: #cbd5e1;
+  --text: #0f172a; --muted: #475569; --accent: #0284c7; --accent-soft: #e0f2fe;
+  --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2;
+  --amber: #b45309; --amber-bg: #fef3c7; --purple: #6d28d9; --purple-bg: #ede9fe;
+  --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  --canvas-bg: #0b1220;
+}
+body.dark {
+  --bg: #0b1220; --surface: #1e293b; --surface2: #0f172a; --border: #334155;
+  --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --accent-soft: #0c4a6e66;
+  --green: #4ade80; --green-bg: #14532d66; --red: #fca5a5; --red-bg: #7f1d1d66;
+  --amber: #fde68a; --amber-bg: #78350f66; --purple: #d8b4fe; --purple-bg: #3b076466;
+  --header-bg: linear-gradient(135deg, #020617 0%, #1e293b 100%);
+  --canvas-bg: #020617;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); line-height: 1.55; padding: 12px; transition: background .2s, color .2s; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.hero {
+  background: var(--header-bg); color: #f8fafc; border-radius: 14px; padding: 16px 20px;
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+.hero-badge {
+  display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: .5px;
+  background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+  padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.hero h1 { font-size: 1.25rem; line-height: 1.3; margin-bottom: 4px; }
+.hero p { font-size: 0.85rem; color: #cbd5e1; max-width: 720px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-btn {
+  background: rgba(255,255,255,0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+}
+.icon-btn:hover { background: rgba(255,255,255,0.22); }
+
+.nav-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  background: var(--surface); border: 1px solid var(--border); padding: 6px; border-radius: 12px;
+}
+.nav-tab {
+  flex: 1; min-width: 145px; padding: 9px 12px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 0.84rem;
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.nav-tab:hover { background: var(--surface2); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+body.dark .nav-tab.active { color: #0f172a; }
+
+.pane { display: none; }
+.pane.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 15px 17px; margin-bottom: 12px;
+}
+.card h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card h3 { font-size: 0.92rem; color: var(--text); margin: 10px 0 6px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+ul.clean { padding-left: 18px; font-size: 0.88rem; }
+ul.clean li { margin-bottom: 5px; }
+
+.callout {
+  padding: 10px 13px; border-radius: 9px; font-size: 0.85rem; margin: 10px 0; border-left: 4px solid;
+}
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout.danger { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.callout.warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+.callout.ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+body.dark .callout.danger, body.dark .callout.warn, body.dark .callout.ok { color: var(--text); }
+
+.formula-box {
+  background: var(--surface2); border: 1px dashed var(--accent); border-radius: 9px;
+  padding: 10px 14px; font-family: 'Cambria Math', 'Segoe UI', monospace; font-size: 0.9rem;
+  margin: 8px 0; color: var(--text);
+}
+
+table.tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin: 8px 0; }
+table.tbl th, table.tbl td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.tbl th { background: var(--surface2); color: var(--accent); font-weight: 700; }
+
+.svg-wrap {
+  background: var(--canvas-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px; text-align: center; margin: 8px 0; overflow-x: auto;
+}
+.svg-wrap svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+canvas.scope {
+  width: 100%; height: 245px; background: var(--canvas-bg); border: 1px solid var(--border);
+  border-radius: 10px; display: block;
+}
+
+/* Interactive controls */
+.lab-grid { display: grid; grid-template-columns: 310px 1fr; gap: 14px; }
+@media (max-width: 820px) { .lab-grid { grid-template-columns: 1fr; } }
+.ctrl { margin-bottom: 10px; }
+.ctrl label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+.ctrl label strong { color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+select, input[type=number], input[type=text] {
+  width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); font-size: 0.85rem;
+}
+.chk {
+  display: flex; justify-content: space-between; align-items: center; padding: 7px 10px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; font-size: 0.83rem;
+}
+.chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+.btn {
+  padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1; text-align: center; }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.metric { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+.metric .k { font-size: 0.72rem; color: var(--muted); }
+.metric .v { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+/* Fault cards */
+.fault-item {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.fault-head {
+  background: var(--surface2); padding: 10px 14px; font-weight: 700; font-size: 0.88rem;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+}
+.fault-body { padding: 12px 14px; font-size: 0.86rem; display: none; border-top: 1px solid var(--border); }
+.fault-item.open .fault-body { display: block; }
+
+/* Quiz */
+.q-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface2); }
+.q-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 8px; }
+.q-opt {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  cursor: pointer; font-size: 0.85rem; margin-bottom: 4px;
+}
+.q-opt:hover { background: var(--surface); }
+.q-exp { margin-top: 7px; padding: 7px 10px; border-radius: 7px; font-size: 0.81rem; display: none; }
+.q-exp.ok { display: block; background: var(--green-bg); color: var(--green); }
+.q-exp.err { display: block; background: var(--red-bg); color: var(--red); }
+body.dark .q-exp.ok, body.dark .q-exp.err { color: var(--text); }
+
+.check-list label {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 7px;
+  font-size: 0.85rem; cursor: pointer;
+}
+.check-list label:hover { background: var(--surface2); }
+
+@media print {
+  .nav-tabs, .hero-actions { display: none !important; }
+  .pane { display: block !important; page-break-inside: avoid; }
+  body { background: #fff; color: #000; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <span class="hero-badge">BÀI 4 / 8 • 8 GIỜ (2 LT - 4 TH - 2 KT) • MÔ ĐUN ĐIỆN TỬ CÔNG SUẤT</span>
+      <h1>Mạch Chỉnh Lưu Có Điều Khiển (SCR) & Ứng Dụng Công Nghiệp</h1>
+      <p>Nguyên lý đồng bộ lưới kích SCR, phân biệt chỉnh lưu cầu 1 pha/3 pha bán phần vs toàn phần, xả dòng tự do và chế độ nghịch lưu phụ thuộc.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">🌙 Giao diện Tối</button>
+      <button class="icon-btn" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="openPane('p-theory', this)">📖 1. Kiến thức cốt lõi</button>
+    <button class="nav-tab" onclick="openPane('p-lab', this)">⚡ 2. Thực hành tương tác</button>
+    <button class="nav-tab" onclick="openPane('p-fault', this)">🔧 3. Pan bệnh &amp; An toàn</button>
+    <button class="nav-tab" onclick="openPane('p-quiz', this)">✅ 4. Tự kiểm tra (Quiz)</button>
+  </div>
+
+  <!-- TAB 1: THEORY -->
+  <div id="p-theory" class="pane active">
+    <div class="card">
+      <h2><span>🎯 Mục tiêu tự học &amp; Chuẩn đầu ra</span><span id="chkProgress" style="font-size:0.78rem;color:var(--muted);"></span></h2>
+      <div class="check-list"><label><input type="checkbox" class="self-chk"> <span>Trình bày được điều kiện mở, khóa tự nhiên của SCR và nguyên lý mạch tạo xung kích đồng bộ theo góc α.</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Phân biệt đúng cấu trúc, dạng sóng u_d(t) và công thức U_d(α) của cầu bán phần và cầu toàn phần (1 pha & 3 pha).</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Giải thích được vai trò của Diode xả dòng tự do (Freewheeling) và điều kiện xảy ra chế độ nghịch lưu phụ thuộc (α > 90°).</span></label>
+<label><input type="checkbox" class="self-chk"> <span>Hiểu ứng dụng thực tế của chỉnh lưu có điều khiển trong bộ sạc ắc-quy công nghiệp, kích từ máy phát và động cơ DC công suất lớn.</span></label></div>
+    </div>
+    
+  <div class="card">
+    <h2>1. Điều kiện làm việc của SCR &amp; Mạch kích đồng bộ</h2>
+    <ul class="clean">
+      <li><strong>Mở SCR:</strong> Cần đồng thời 2 điều kiện: phân cực thuận (<code>U_AK &gt; 0</code>) VÀ có xung dòng kích dương vào cực <code>G</code> tại góc trễ <code>α</code>. Sau khi mở, SCR tự duy trì dẫn ngay cả khi mất xung kích.</li>
+      <li><strong>Khóa SCR (Chuyển mạch tự nhiên):</strong> Dòng điện qua SCR giảm xuống dưới dòng duy trì <code>I_H</code> (xảy ra khi điện áp xoay chiều đổi dấu sang bán kỳ âm hoặc khi van pha kế tiếp mở khóa ngược van trước).</li>
+      <li><strong>Mạch kích đồng bộ:</strong> Bắt buộc lấy tín hiệu đồng bộ từ chính lưới AC (phát hiện điểm qua 0 — Zero Crossing) để tạo điện áp răng cưa so sánh với điện áp đặt <code>U_dk</code>, giúp giữ góc <code>α</code> ổn định theo đúng chu kỳ lưới 50Hz.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. Bảng đối chiếu 4 mạch chỉnh lưu cầu có điều khiển</h2>
+    <div style="overflow-x:auto;">
+      <table class="tbl">
+        <thead><tr><th>Mạch chỉnh lưu</th><th>Cấu trúc van</th><th>Công thức U_d (Tải R–L liên tục)</th><th>Đặc tính nổi bật khi tải cảm R–L</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Cầu 1 pha bán phần</strong></td><td>2 SCR + 2 Diode</td><td><strong>U_d = 0.45 · U₂ · (1 + cos α)</strong></td><td>Cặp SCR+Diode cùng nhánh tự tạo mạch xả dòng → <strong>u_d luôn ≥ 0</strong></td></tr>
+          <tr><td><strong>Cầu 1 pha toàn phần</strong></td><td>4 SCR</td><td><strong>U_d = 0.9 · U₂ · cos α</strong></td><td>Xuất hiện vùng <strong>u_d &lt; 0</strong>; khi <strong>α &gt; 90°</strong> chuyển sang <em>Nghịch lưu phụ thuộc</em></td></tr>
+          <tr><td><strong>Cầu 3 pha bán phần</strong></td><td>3 SCR + 3 Diode</td><td><strong>U_d = 1.17 · U₂(pha) · (1 + cos α)</strong></td><td>Luôn có <strong>u_d ≥ 0</strong>, không trả được năng lượng về lưới, chi phí rẻ hơn</td></tr>
+          <tr><td><strong>Cầu 3 pha toàn phần</strong></td><td>6 SCR</td><td><strong>U_d = 2.34 · U₂(pha) · cos α</strong></td><td>Dải điều chỉnh rộng (0°–150°), hãm tái sinh trả năng lượng về lưới khi α &gt; 90°</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout info">
+      <strong>Ứng dụng công nghiệp:</strong> Cầu bán phần dùng cho bộ nạp ắc-quy công nghiệp, mạ điện, nguồn DC 1 góc phần tư. Cầu toàn phần dùng trong hệ truyền động đảo chiều/hãm tái sinh động cơ DC công suất lớn (cầu trục, máy cán thép) và hệ kích từ máy phát điện.
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 2: INTERACTIVE LAB -->
+  <div id="p-lab" class="pane">
+    
+  <div class="card">
+    <h2>⚡ Dao Động Ký Tương Tác: 4 Mạch Chỉnh Lưu Cầu Có Điều Khiển</h2>
+    <div class="lab-grid">
+      <div>
+        <div class="ctrl"><label>Chọn cấu trúc mạch cầu</label>
+          <select id="b4Topo" onchange="b4Draw()">
+            <option value="1h">Cầu 1 pha Bán phần (2 SCR + 2 Diode)</option>
+            <option value="1f">Cầu 1 pha Toàn phần (4 SCR)</option>
+            <option value="3h">Cầu 3 pha Bán phần (3 SCR + 3 Diode)</option>
+            <option value="3f">Cầu 3 pha Toàn phần (6 SCR)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>Góc kích trễ α <strong id="b4LblA">60°</strong></label><input type="range" id="b4A" min="0" max="150" step="5" value="60" oninput="b4Draw()"></div>
+        <div class="ctrl"><label>Điện áp pha U₂ (V) <strong id="b4LblU">100 V</strong></label><input type="range" id="b4U" min="24" max="220" step="2" value="100" oninput="b4Draw()"></div>
+        <div class="ctrl"><label>Tính chất tải</label>
+          <select id="b4Load" onchange="b4Draw()">
+            <option value="RL">Tải cảm R–L lớn (Dòng phẳng liên tục)</option>
+            <option value="R">Tải thuần trở R (u_d không âm)</option>
+          </select>
+        </div>
+        <div id="b4Note" class="callout info"></div>
+      </div>
+      <div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Áp TB tính toán U_d</div><div class="v" id="b4mUd" style="color:var(--green)">0 V</div></div>
+          <div class="metric"><div class="k">Góc kích α</div><div class="v" id="b4mA" style="color:var(--purple)">60°</div></div>
+          <div class="metric"><div class="k">Chế độ làm việc</div><div class="v" id="b4mMode" style="font-size:0.9rem;">Chỉnh lưu</div></div>
+        </div>
+        <canvas id="b4Cv" class="scope" width="720" height="250"></canvas>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+          <b style="color:#64748b">---</b> Điện áp nguồn AC &nbsp;|&nbsp; <b style="color:#22c55e">━</b> Điện áp tải u_d ≥ 0 &nbsp;|&nbsp; <b style="color:#ef4444">━</b> Vùng điện áp âm u_d &lt; 0 (Toàn phần + Tải R–L)
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  </div>
+
+  <!-- TAB 3: FAULTS & SAFETY -->
+  <div id="p-fault" class="pane">
+    <div class="card">
+      <h2>🛡️ Quy tắc an toàn bắt buộc tại xưởng</h2>
+      
+  <div class="callout danger"><strong>1. Cách ly xung kích Gate bằng Biến áp xung:</strong> Các chân Cathode của 4 hoặc 6 SCR trong mạch cầu có điện thế khác nhau hoàn toàn. Tuyệt đối không nối chung chân Mass mạch điều khiển trực tiếp vào cực Cathode của các SCR nhánh trên (sẽ gây ngắn mạch pha)!</div>
+  <div class="callout warn"><strong>2. Chống mất đồng bộ 3 pha:</strong> Trước khi cấp nguồn động lực 380VAC cho cầu 6 SCR, phải kiểm tra đúng thứ tự pha R–S–T và đo xung kích đủ 6 kênh lệch nhau chính xác 60° trên mạch kích.</div>
+  
+    </div>
+    <div class="card">
+      <h2>🔧 Xử lý Pan bệnh thực tế (Bấm từng tình huống để xem phân tích)</h2>
+      <div class="fault-item open">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 1: Chỉnh lưu cầu 3 pha 6 SCR bị mất ổn định hoặc nổ cầu chì khi vừa đổi thứ tự dây nguồn lưới</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Sau khi bảo trì đấu lại cáp nguồn 3 pha, tủ chỉnh lưu báo lỗi đồng bộ hoặc nổ cầu chì ngay khi kích mở.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Ngược thứ tự pha giữa mạch động lực và biến áp đồng bộ làm xung kích bắn sai thời điểm phân cực thuận của SCR.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Dùng đồng hồ kiểm tra thứ tự pha (Phase Sequence Meter) và kiểm tra sóng đồng bộ.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Đảo lại 2 trong 3 dây pha nguồn vào đúng thứ tự R–S–T ban đầu.</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 2: Mạch chỉnh lưu tải cảm lớn bị sụt dòng, động cơ DC chạy giật cục ở góc α lớn</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Khi giảm tốc độ động cơ DC (α lớn), dòng điện bị gián đoạn gây mô-men yếu và rung trục.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Độ tự cảm tải không đủ lớn hoặc thiếu Diode xả dòng tự do (trên cầu toàn phần làm xuất hiện vùng áp âm triệt tiêu dòng nhanh).</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Quan sát sóng u_d và i_d trên máy hiện sóng.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Lắp thêm cuộn kháng lọc phẳng dòng L hoặc thêm Diode xả dòng tự do (nếu không cần hãm tái sinh).</p>
+          </div>
+        </div>
+<div class="fault-item ">
+          <div class="fault-head" onclick="toggleFault(this)"><span>🔧 Pan 3: Một SCR không mở được dù đo nguội SCR vẫn sống</span><span>▾</span></div>
+          <div class="fault-body">
+            <p><strong>Hiện tượng thực tế:</strong> Sóng ra bị khuyết 1 nhánh tương tự đứt diode, điện áp trung bình giảm.</p>
+            <p style="margin-top:5px;"><strong>Nguyên nhân gốc:</strong> Hỏng biến áp xung kích, đứt điện trở hạn dòng chân G hoặc lỗi tầng khuếch đại xung của kênh đó.</p>
+            <p style="margin-top:5px;"><strong>Cách đo xác định:</strong> Đo biên độ và độ rộng xung kích tại chân G–K của từng SCR.</p>
+            <p style="margin-top:5px;"><strong>Biện pháp xử lý chuẩn:</strong> Kiểm tra transistor/opto đệm lái biến áp xung và hàn lại chân biến áp xung bị nứt mối hàn.</p>
+          </div>
+        </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SELF-CHECK QUIZ -->
+  <div id="p-quiz" class="pane">
+    <div class="card">
+      <h2>✅ Phiếu Tự Kiểm Tra Kiến Thức (BÀI 4 / 8)</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div><label style="font-size:0.8rem;color:var(--muted);">Họ và tên sinh viên</label><input type="text" id="svName" placeholder="VD: Nguyễn Văn A"></div>
+        <div><label style="font-size:0.8rem;color:var(--muted);">Lớp / MSSV</label><input type="text" id="svClass" placeholder="VD: C26CD1 - 260123"></div>
+      </div>
+      <div id="quizWrap"></div>
+      <button class="btn btn-primary" style="width:100%;padding:11px;font-size:0.92rem;" onclick="_gradeQuiz()">Chấm Điểm &amp; Tạo Mã Nộp Bài</button>
+      <div id="quizResult" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function safeStoreGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function safeStoreSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+  const isDark = document.body.classList.contains('dark');
+  safeStoreSet('pe_theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isDark ? '☀️ Giao diện Sáng' : '🌙 Giao diện Tối';
+  if (typeof onThemeChange === 'function') onThemeChange();
+}
+if (safeStoreGet('pe_theme') === 'dark') {
+  document.body.classList.add('dark');
+  window.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('themeBtn');
+    if (b) b.textContent = '☀️ Giao diện Sáng';
+  });
+}
+
+function openPane(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if (typeof onPaneOpen === 'function') onPaneOpen(id);
+}
+
+function toggleFault(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+function initChecklist(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  const saved = JSON.parse(safeStoreGet('chk_' + lessonId) || '{}');
+  boxes.forEach((b, i) => {
+    b.checked = !!saved[i];
+    b.onchange = () => {
+      saved[i] = b.checked;
+      safeStoreSet('chk_' + lessonId, JSON.stringify(saved));
+      updateChkProgress(lessonId);
+    };
+  });
+  updateChkProgress(lessonId);
+}
+function updateChkProgress(lessonId) {
+  const boxes = document.querySelectorAll('.self-chk');
+  let n = 0; boxes.forEach(b => { if (b.checked) n++; });
+  const el = document.getElementById('chkProgress');
+  if (el) el.textContent = `Tiến độ tự học: ${n}/${boxes.length} mục tiêu`;
+}
+
+function renderQuiz(lessonId, quizData) {
+  const wrap = document.getElementById('quizWrap');
+  wrap.innerHTML = quizData.map((q, idx) => `
+    <div class="q-item" id="qbox_${idx}">
+      <div class="q-title">Câu ${idx+1}: ${q.q}</div>
+      ${q.opts.map((o, oi) => `
+        <label class="q-opt">
+          <input type="radio" name="q_${idx}" value="${oi}">
+          <span>${String.fromCharCode(65+oi)}. ${o}</span>
+        </label>
+      `).join('')}
+      <div class="q-exp" id="qexp_${idx}"></div>
+    </div>
+  `).join('');
+
+  window._gradeQuiz = function() {
+    let score = 0;
+    quizData.forEach((q, idx) => {
+      const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+      const exp = document.getElementById(`qexp_${idx}`);
+      if (sel && parseInt(sel.value) === q.ans) {
+        score++;
+        exp.className = 'q-exp ok';
+        exp.innerHTML = `<strong>✅ Chính xác!</strong> ${q.exp}`;
+      } else {
+        exp.className = 'q-exp err';
+        exp.innerHTML = `<strong>❌ Chưa đúng.</strong> Đáp án đúng là <strong>${String.fromCharCode(65+q.ans)}</strong>. ${q.exp}`;
+      }
+    });
+    const pt = ((score / quizData.length) * 10).toFixed(1);
+    const name = (document.getElementById('svName').value || 'ChuaNhapTen').trim();
+    const cls = (document.getElementById('svClass').value || 'ChuaNhapLop').trim();
+    const code = `${lessonId}-${score}${quizData.length}-${Math.abs((name+cls+score).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7))%900+100}`;
+    const summary = `${lessonId} | ${cls} | ${name} | Diem: ${pt}/10 (${score}/${quizData.length}) | Ma: ${code}`;
+    document.getElementById('quizResult').innerHTML = `
+      <div class="callout ${score >= 4 ? 'ok' : score >= 3 ? 'warn' : 'danger'}">
+        <strong>Kết quả tự kiểm tra: ${score}/${quizData.length} câu đúng — Quy đổi: ${pt}/10 điểm.</strong><br>
+        Chuỗi xác nhận nộp Google Form: <code id="copyCode" style="font-weight:800;">${summary}</code>
+        <div style="margin-top:8px;">
+          <button class="btn btn-primary" onclick="copySummary()">📋 Sao chép mã nộp Google Form</button>
+        </div>
+      </div>
+    `;
+  };
+  window.copySummary = function() {
+    const txt = document.getElementById('copyCode').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => alert('Đã sao chép chuỗi xác nhận!\nHãy dán vào biểu mẫu Google Form bên dưới.'));
+    else prompt('Sao chép chuỗi xác nhận bên dưới:', txt);
+  };
+}
+
+const LESSON_ID = "BAI4";
+const QUIZ_DATA = [{"q": "Để mở dẫn một SCR đang ở trạng thái khóa cần thỏa mãn đồng thời điều kiện nào?", "opts": ["Chỉ cần cấp xung dương vào chân G", "Phân cực thuận U_AK > 0 và có xung kích dương vào chân G", "Phân cực ngược U_AK < 0", "Cấp điện áp âm vào chân G"], "ans": 1, "exp": "SCR chỉ dẫn khi đồng thời có U_AK > 0 và xung dòng kích I_G đủ ngưỡng."}, {"q": "Sự khác biệt đặc trưng nhất giữa chỉnh lưu cầu 1 pha bán phần và toàn phần khi kéo tải cảm R–L lớn là gì?", "opts": ["Cầu bán phần có thể tạo điện áp âm", "Cầu toàn phần xuất hiện vùng điện áp âm (u_d < 0) và có thể làm việc ở chế độ nghịch lưu phụ thuộc khi α > 90°", "Cầu bán phần dùng 4 SCR", "Cả hai mạch giống hệt nhau"], "ans": 1, "exp": "Cầu bán phần tự xả dòng qua nhánh SCR+Diode nên u_d luôn ≥ 0; cầu toàn phần cho phép u_d < 0."}, {"q": "Với mạch chỉnh lưu cầu 1 pha toàn phần tải R–L liên tục, công thức điện áp trung bình là gì?", "opts": ["U_d = 0.9 · U₂ · cos(α)", "U_d = 0.45 · U₂ · (1 + cos α)", "U_d = 2.34 · U₂ · cos(α)", "U_d = 1.41 · U₂"], "ans": 0, "exp": "Khi dòng liên tục ở cầu 1 pha toàn phần, U_d = (2√2/π)·U₂·cos(α) ≈ 0.9·U₂·cos(α)."}, {"q": "Tại sao các mạch cầu SCR công suất thường dùng Biến áp xung ở đầu ra mạch kích?", "opts": ["Để tăng điện áp lưới lên 1000V", "Để cách ly điện áp cao giữa mạch điều khiển với các cực Cathode có điện thế khác nhau của các SCR", "Để lọc phẳng dòng DC", "Để giảm tần số xuống 25Hz"], "ans": 1, "exp": "Biến áp xung giúp truyền xung kích sắc nét đồng thời cách ly hoàn toàn các nhánh trên có điện thế nổi."}, {"q": "Trong chỉnh lưu cầu toàn phần tải R–L + sức điện động E, khi tăng góc kích α > 90° thì thiết bị chuyển sang chế độ nào?", "opts": ["Chế độ ngắn mạch", "Chế độ chỉnh lưu tăng áp", "Chế độ nghịch lưu phụ thuộc (trả năng lượng về lưới)", "Chế độ khóa hoàn toàn"], "ans": 2, "exp": "Khi α > 90°, cos(α) < 0 làm U_d đổi dấu âm, cho phép hãm tái sinh trả năng lượng từ tải về lưới AC."}];
+initChecklist(LESSON_ID);
+renderQuiz(LESSON_ID, QUIZ_DATA);
+
+  function b4Draw() {
+    const topo = document.getElementById('b4Topo').value;
+    const aDeg = +document.getElementById('b4A').value, a = aDeg * Math.PI / 180;
+    const U2 = +document.getElementById('b4U').value;
+    const load = document.getElementById('b4Load').value;
+    document.getElementById('b4LblA').textContent = aDeg + '°';
+    document.getElementById('b4LblU').textContent = U2 + ' V';
+    document.getElementById('b4mA').textContent = aDeg + '°';
+
+    const N = 720, Um = U2 * Math.SQRT2;
+    let uOut = [], sum = 0;
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * 4 * Math.PI; // 0..720 deg
+      let v = 0;
+      if (topo === '1h' || topo === '1f') {
+        const k = Math.floor(th / Math.PI);
+        const loc = th - k * Math.PI;
+        const sign = (k % 2 === 0) ? 1 : -1;
+        if (loc >= a) {
+          v = Math.abs(Um * Math.sin(th));
+        } else {
+          if (topo === '1f' && load === 'RL') v = -Math.abs(Um * Math.sin(th)); // negative tail
+          else v = 0; // freewheeling or R load
+        }
+      } else {
+        // 3-phase bridge: natural commutation points every 60 deg starting at 30 deg
+        const d30 = Math.PI / 6, d60 = Math.PI / 3;
+        const UmLine = Um * Math.sqrt(3);
+        if (topo === '3f') {
+          const shift = th - d30 - a;
+          const idx = Math.floor(shift / d60);
+          const phi = th - (d30 + idx * d60); // from alpha to alpha+60
+          const vLine = UmLine * Math.sin(phi + d60); // peak at phi=30deg -> 90deg
+          v = (load === 'R') ? Math.max(0, vLine) : vLine;
+        } else {
+          // 3-phase half-controlled: upper SCRs delayed by alpha, lower diodes natural
+          const va = Um*Math.sin(th), vb = Um*Math.sin(th-2*Math.PI/3), vc = Um*Math.sin(th+2*Math.PI/3);
+          const minN = Math.min(va, vb, vc);
+          const shift = th - d30 - a;
+          const seg = ((Math.floor(shift / (2*d60)) % 3) + 3) % 3;
+          const vPos = seg === 0 ? va : seg === 1 ? vb : vc;
+          v = Math.max(0, vPos - minN);
+        }
+      }
+      uOut.push(v);
+      sum += v;
+    }
+    const avgU = sum / N;
+    const isInv = (topo === '1f' || topo === '3f') && load === 'RL' && aDeg > 90;
+    document.getElementById('b4mUd').textContent = avgU.toFixed(1) + ' V';
+    document.getElementById('b4mUd').style.color = avgU < 0 ? 'var(--red)' : 'var(--green)';
+    document.getElementById('b4mMode').textContent = isInv ? 'Nghịch lưu phụ thuộc!' : (topo.endsWith('h') ? 'Xả tự do (u_d ≥ 0)' : 'Chỉnh lưu');
+
+    const note = document.getElementById('b4Note');
+    if (isInv) {
+      note.className = 'callout warn';
+      note.innerHTML = '⚡ <strong>Chế độ Nghịch lưu phụ thuộc (α &gt; 90°, tải R–L / sức điện động E):</strong> Điện áp trung bình U_d &lt; 0, trả năng lượng hãm tái sinh từ động cơ DC về lưới AC!';
+    } else if (topo.endsWith('h')) {
+      note.className = 'callout ok';
+      note.innerHTML = '✅ <strong>Mạch bán phần:</strong> Khi áp nguồn đổi dấu, dòng tải tự xả vòng qua cặp SCR + Diode cùng nhánh nên u_d không bao giờ âm.';
+    } else {
+      note.className = 'callout info';
+      note.innerHTML = '💡 Thử kéo góc kích <strong>α vượt quá 90°</strong> ở chế độ <em>Tải R–L lớn</em> để quan sát vùng điện áp âm chuyển sang nghịch lưu phụ thuộc.';
+    }
+
+    const cv = document.getElementById('b4Cv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, mid = H*0.56;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for(let i=0;i<=8;i++){ctx.beginPath();ctx.moveTo(i*W/8,0);ctx.lineTo(i*W/8,H);ctx.stroke();}
+    ctx.strokeStyle = '#475569'; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+    const sc = (H * 0.44) / Math.max(Um * (topo.startsWith('3') ? 1.8 : 1.1), 10);
+    // Reference sine
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2; ctx.setLineDash([4,4]); ctx.beginPath();
+    for(let i=0;i<N;i++){ const y=mid-Um*Math.sin(i/N*4*Math.PI)*sc; if(i===0)ctx.moveTo(0,y); else ctx.lineTo(i/(N-1)*W,y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    // Output wave colored positive green / negative red
+    for(let i=1;i<N;i++){
+      const x1=(i-1)/(N-1)*W, y1=mid-uOut[i-1]*sc, x2=i/(N-1)*W, y2=mid-uOut[i]*sc;
+      ctx.strokeStyle = (uOut[i] < -0.5) ? '#ef4444' : '#22c55e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+  function onPaneOpen(id){ if(id==='p-lab') b4Draw(); }
+  b4Draw();
+  
+</script>
+</body>
+</html>
